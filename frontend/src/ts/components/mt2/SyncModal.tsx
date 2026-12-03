@@ -3,7 +3,6 @@ import { JSXElement, Show } from "solid-js";
 
 import {
   lastSyncedAt,
-  signInMt2WithGithub,
   signInMt2WithGoogle,
   signOutMt2Cloud,
   syncError,
@@ -81,21 +80,6 @@ export function SyncModal(): JSXElement {
                     text="continue with google"
                     onClick={() => {
                       void signInMt2WithGoogle().then((ok) => {
-                        if (ok) hideModal("Mt2Sync");
-                      });
-                    }}
-                  />
-                  <Button
-                    variant="button"
-                    class="w-full justify-center gap-2.5 py-2.5 text-sm"
-                    fa={{
-                      variant: "brand",
-                      icon: "fa-github",
-                      fixedWidth: true,
-                    }}
-                    text="continue with github"
-                    onClick={() => {
-                      void signInMt2WithGithub().then((ok) => {
                         if (ok) hideModal("Mt2Sync");
                       });
                     }}
