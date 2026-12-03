@@ -1,11 +1,37 @@
+import type { FirebaseOptions } from "firebase/app";
 import {
   Analytics as AnalyticsType,
   getAnalytics,
+  isSupported,
   logEvent,
   setAnalyticsCollectionEnabled,
 } from "firebase/analytics";
-import { getFirebaseApp } from "./firebase-app";
+import { getFirebaseApp, getNamedFirebaseApp } from "./firebase-app";
 import { createErrorMessage } from "../utils/error";
+
+let namedAnalyticsPromise: Promise<AnalyticsType | null> | undefined;
+
+export async function logNamedAppAnalyticsEvent(
+  appName: string,
+  options: FirebaseOptions,
+  eventName: string,
+  params?: Record<string, string | number | boolean>,
+): Promise<void> {
+  namedAnalyticsPromise ??= isSupported()
+    .then((supported) => {
+      if (!supported) return null;
+      return getAnalytics(getNamedFirebaseApp(appName, options));
+    })
+    .catch(() => null);
+
+  const inst = await namedAnalyticsPromise;
+  if (inst === null) return;
+  try {
+    logEvent(inst, eventName, params);
+  } catch {
+    // ignore adblock / analytics errors
+  }
+}
 
 let analytics: AnalyticsType | undefined;
 // set before the app loads, so a second activation can't race the first

@@ -10,6 +10,7 @@ import { getAuthState, isAuthAvailable } from "../auth/state";
 import { queryClient } from "../queries";
 import { getRoutePage, getVisiblePage } from "../states/router";
 import { setFocusMode } from "../states/test";
+import { trackMt2PageView } from "../mt2/site-analytics";
 import type { PageName } from "./routes";
 import { updateTitle } from "../utils/misc";
 import { capitalizeFirstLetterOfEachWord } from "../utils/strings";
@@ -66,6 +67,7 @@ router.subscribe("onResolved", () => {
   prevPage = page;
 
   updatePageTitle(page);
+  trackMt2PageView(page);
   setFocusMode(false);
 });
 

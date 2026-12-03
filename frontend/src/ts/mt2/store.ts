@@ -9,6 +9,7 @@ import {
 } from "./analytics";
 import { getSwitchById, MAX_KEYBOARD_NAME_LENGTH } from "./keyboard-db";
 import { MT2_LAYOUTS } from "./layouts";
+import { trackMt2Event } from "./site-analytics";
 import type {
   KeyboardFormFactor,
   KeyboardSetup,
@@ -252,6 +253,11 @@ export function setActiveKeyboard(keyboardId: string): void {
     activeLayout: kb.defaultLayout,
   });
   persist();
+  trackMt2Event("keyboard_selected", {
+    brand: kb.brand,
+    model: kb.name,
+    form_factor: kb.formFactor,
+  });
 }
 
 export function setActiveLayout(layoutId: Mt2LayoutId): void {
@@ -304,6 +310,12 @@ export function addKeyboard(input: AddKeyboardInput): KeyboardSetup | null {
     activeLayout: newKb.defaultLayout,
   });
   persist();
+  trackMt2Event("keyboard_added", {
+    brand: newKb.brand,
+    model: newKb.name,
+    form_factor: newKb.formFactor,
+    layout: newKb.defaultLayout,
+  });
   return newKb;
 }
 
@@ -458,6 +470,15 @@ export function recordCompletedTest(
   setMt2Account("sessions", [session, ...mt2Account.sessions]);
   setLastRecordedSession(session);
   persist();
+  trackMt2Event("test_completed", {
+    mode: session.mode,
+    mode2: session.mode2,
+    wpm: Math.round(session.wpm),
+    acc: Math.round(session.acc),
+    keyboard_brand: kb.brand,
+    form_factor: kb.formFactor,
+    layout: session.layout,
+  });
   return session;
 }
 

@@ -28,6 +28,7 @@ import {
   isMt2CloudConfigured,
   MT2_FIREBASE_CONFIG,
 } from "./firebase-sync-config";
+import { trackMt2Event } from "./site-analytics";
 import {
   applyCloudMergedData,
   getMt2Snapshot,
@@ -290,6 +291,7 @@ export async function signInMt2WithGoogle(): Promise<boolean> {
     setSyncError(null);
     const provider = new GoogleAuthProvider();
     const cred = await signInWithPopup(ctx.auth, provider);
+    trackMt2Event("sync_sign_in", { provider: "google" });
     showNoticeNotification(
       `synced as ${cred.user.email ?? cred.user.displayName ?? "account"}`,
       { accent: "purple", durationMs: 2000 },
@@ -309,6 +311,7 @@ export async function signInMt2WithGithub(): Promise<boolean> {
     setSyncError(null);
     const provider = new GithubAuthProvider();
     const cred = await signInWithPopup(ctx.auth, provider);
+    trackMt2Event("sync_sign_in", { provider: "github" });
     showNoticeNotification(
       `synced as ${cred.user.email ?? cred.user.displayName ?? "GitHub"}`,
       { accent: "purple", durationMs: 2000 },
