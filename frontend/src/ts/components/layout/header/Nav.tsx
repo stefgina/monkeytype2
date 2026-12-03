@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/solid-query";
 import {
   createMemo,
   createSignal,
@@ -10,7 +9,11 @@ import {
 import { usePendingConnectionsQuery } from "../../../collections/connections";
 import { createEffectOn } from "../../../hooks/effects";
 import { useRefWithUtils } from "../../../hooks/useRefWithUtils";
-import { getServerConfigurationQueryOptions } from "../../../queries/server-configuration";
+import {
+  isStatsDiscovered,
+  markStatsDiscovered,
+} from "../../../mt2/stats-discovery";
+import { mt2Account, getActiveKeyboard } from "../../../mt2/store";
 import { getUserData } from "../../../queries/user";
 import {
   getAccountButtonSpinner,
@@ -28,6 +31,7 @@ import { AnimePresence } from "../../common/anime/AnimePresence";
 import { Button } from "../../common/Button";
 import { NotificationBubble } from "../../common/NotificationBubble";
 import { User } from "../../common/User";
+import { Mt2Sparkles } from "../../mt2/Mt2Sparkles";
 import { AccountMenu } from "./AccountMenu";
 import { AccountXpBar } from "./AccountXpBar";
 
@@ -75,10 +79,6 @@ export function Nav(): JSXElement {
     return userData.inboxUnreadSize > 0;
   });
 
-  const serverConfig = useQuery(() => getServerConfigurationQueryOptions());
-  const showLoginButton = (): boolean =>
-    serverConfig.data?.users.signUp ?? true;
-
   return (
     <nav class={cn("z-5 flex w-full items-center gap-1 md:gap-2")}>
       <Button
@@ -96,6 +96,28 @@ export function Nav(): JSXElement {
           if (getRoutePage() === "test") void restartTest();
         }}
       />
+      <div class="relative inline-flex">
+        <Button
+          variant="text"
+          fa={{
+            icon: "fa-chart-bar",
+            fixedWidth: true,
+          }}
+          to="/account"
+          class={buttonClass()}
+          balloon={{
+            text: "Stats & Keyboards (Alt+2)",
+            position: "down",
+          }}
+          dataset={{
+            "data-nav-item": "stats",
+          }}
+          onClick={() => markStatsDiscovered()}
+        />
+        <Show when={!isStatsDiscovered() && !isFocusMode()}>
+          <Mt2Sparkles idPrefix="stats" variant="icon" />
+        </Show>
+      </div>
       <Button
         variant="text"
         fa={{
@@ -161,21 +183,26 @@ export function Nav(): JSXElement {
               animate={{ opacity: 1, duration: 125 }}
               exit={{ opacity: 0, duration: 125 }}
             >
-              <Show when={showLoginButton()}>
-                <Button
-                  variant="text"
-                  to="/login"
-                  dataset={{
-                    "data-nav-item": "login",
-                  }}
-                  fa={{
-                    icon: "fa-user",
-                    variant: "regular",
-                    fixedWidth: true,
-                  }}
-                  class={buttonClass()}
-                />
-              </Show>
+              <Button
+                variant="text"
+                to="/account"
+                dataset={{
+                  "data-nav-item": "account",
+                }}
+                balloon={{
+                  text: `Account & keyboard stats (${getActiveKeyboard().name}) · Alt+2`,
+                  position: "down",
+                }}
+                class={cn("flex items-center gap-2 px-2 py-1 text-xs", {
+                  "opacity-(--nav-focus-opacity)": isFocusMode(),
+                })}
+                fa={{
+                  icon: "fa-user",
+                  variant: "regular",
+                  fixedWidth: true,
+                }}
+                text={mt2Account.username}
+              />
             </Anime>
           }
         >

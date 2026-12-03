@@ -7,6 +7,9 @@ import { setConfig, setQuoteLengthAll } from "../../../config/setters";
 import { getConfig } from "../../../config/store";
 import { createEffectOn } from "../../../hooks/effects";
 import { useRefWithUtils } from "../../../hooks/useRefWithUtils";
+import { openKeyboardSetupModal } from "../../../mt2/modal-state";
+import { isKeyboardDiscovered } from "../../../mt2/stats-discovery";
+import { getActiveKeyboard } from "../../../mt2/store";
 import { showModal } from "../../../states/modals";
 import { isFocusMode } from "../../../states/test";
 import { isTestRestarting, isTestFinished } from "../../../test/engine/state";
@@ -15,6 +18,8 @@ import { FaObject } from "../../../types/font-awesome";
 import { cn } from "../../../utils/cn";
 import { Anime } from "../../common/anime";
 import { Button } from "../../common/Button";
+import { Fa } from "../../common/Fa";
+import { Mt2Sparkles } from "../../mt2/Mt2Sparkles";
 
 const variables = cn(
   "[--card-gap:0.25em] [--font-size:0.5em] [--horizontal-padding:0.4em] [--vertical-padding:0.5rem]",
@@ -33,7 +38,7 @@ export function TestConfig(): JSXElement {
       <div
         class={cn(
           variables,
-          "group relative mb-8 hidden w-max grid-cols-[1fr_auto_1fr] justify-center place-self-center [font-size:var(--font-size)] md:grid",
+          "group relative mb-8 hidden w-max grid-cols-[auto_auto_auto] justify-center place-self-center [font-size:var(--font-size)] md:grid",
           "mx-auto transition-opacity duration-125",
           isFocusMode() || isTestFinished()
             ? "pointer-events-none opacity-0"
@@ -45,19 +50,38 @@ export function TestConfig(): JSXElement {
         <Mode />
         <Mode2 />
       </div>
-      <Button
-        class={cn(
-          "mx-auto flex place-self-center px-4 py-2 text-sub md:hidden",
-        )}
-        variant="button"
-        onClick={() => {
-          showModal("MobileTestConfig");
-        }}
-        text="test settings"
-        fa={{
-          icon: "fa-cog",
-        }}
-      />
+      <div class="mx-auto flex items-center justify-center gap-2 md:hidden">
+        <div class="relative inline-flex">
+          <Button
+            class="flex place-self-center px-4 py-2"
+            variant="button"
+            onClick={() => openKeyboardSetupModal("list")}
+          >
+            <span style={{ color: getActiveKeyboard().switchColor }}>
+              <Fa icon="fa-keyboard" />
+            </span>
+            <span>{getActiveKeyboard().name}</span>
+          </Button>
+          <Show
+            when={
+              !isKeyboardDiscovered() && !isFocusMode() && !isTestFinished()
+            }
+          >
+            <Mt2Sparkles idPrefix="kbd-mobile" variant="pill" />
+          </Show>
+        </div>
+        <Button
+          class="flex place-self-center px-4 py-2"
+          variant="button"
+          onClick={() => {
+            showModal("MobileTestConfig");
+          }}
+          text="test settings"
+          fa={{
+            icon: "fa-cog",
+          }}
+        />
+      </div>
     </>
   );
 }
@@ -90,31 +114,55 @@ function PuncAndNum(): JSXElement {
   const buttons = ["punctuation", "numbers"] as const;
 
   return (
-    <Anime
-      class="mr-(--card-gap) w-max place-self-end"
-      animation={{
-        opacity: getConfig.mode === "zen" ? 0 : 1,
-        // marginRight: getConfig.mode === "zen" ? "0" : "var(--card-gap)",
-        duration: durationMs,
-      }}
-    >
-      <div class={cardClass}>
-        <For each={buttons}>
-          {(configKey) => (
-            <TCButton
-              fa={configMetadata[configKey].fa}
-              text={configMetadata[configKey].displayString ?? configKey}
-              active={getConfig[configKey]}
-              disabled={getConfig.mode === "zen" || getConfig.mode === "quote"}
-              onClick={() => {
-                setConfig(configKey, !getConfig[configKey]);
-                void restartTest();
-              }}
-            />
-          )}
-        </For>
+    <div class="mr-(--card-gap) flex w-max items-center gap-(--card-gap) place-self-end">
+      <div class={cn(cardClass, "relative overflow-visible")}>
+        <Button
+          variant="text"
+          class={cn(buttonClass, "whitespace-nowrap")}
+          disabled={isFocusMode() || isTestFinished()}
+          onClick={() => {
+            if (isTestRestarting()) return;
+            openKeyboardSetupModal("list");
+          }}
+        >
+          <span style={{ color: getActiveKeyboard().switchColor }}>
+            <Fa icon="fa-keyboard" fixedWidth />
+          </span>
+          <span>{getActiveKeyboard().name}</span>
+        </Button>
+        <Show
+          when={!isKeyboardDiscovered() && !isFocusMode() && !isTestFinished()}
+        >
+          <Mt2Sparkles idPrefix="kbd" variant="pill" />
+        </Show>
       </div>
-    </Anime>
+      <Anime
+        class="w-max"
+        animation={{
+          opacity: getConfig.mode === "zen" ? 0 : 1,
+          duration: durationMs,
+        }}
+      >
+        <div class={cardClass}>
+          <For each={buttons}>
+            {(configKey) => (
+              <TCButton
+                fa={configMetadata[configKey].fa}
+                text={configMetadata[configKey].displayString ?? configKey}
+                active={getConfig[configKey]}
+                disabled={
+                  getConfig.mode === "zen" || getConfig.mode === "quote"
+                }
+                onClick={() => {
+                  setConfig(configKey, !getConfig[configKey]);
+                  void restartTest();
+                }}
+              />
+            )}
+          </For>
+        </div>
+      </Anime>
+    </div>
   );
 }
 

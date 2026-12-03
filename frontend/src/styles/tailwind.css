@@ -144,3 +144,38 @@
     animation: shake 0.1s ease-in-out infinite;
   }
 }
+
+.mt2-sprite-primary {
+  filter: drop-shadow(0 0 3px rgba(168, 85, 247, 0.65));
+  animation: mt2-sparkle-twinkle 2.6s ease-in-out 0s infinite;
+}
+
+.mt2-sprite-secondary {
+  filter: drop-shadow(0 0 2.5px rgba(192, 132, 252, 0.55));
+  animation: mt2-sparkle-twinkle 2.6s ease-in-out 0.85s infinite;
+}
+
+.mt2-sprite-tertiary {
+  filter: drop-shadow(0 0 2px rgba(232, 121, 249, 0.5));
+  animation: mt2-sparkle-twinkle 2.6s ease-in-out 1.65s infinite;
+}
+
+@keyframes mt2-sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.18;
+    transform: scale(0.65) rotate(-10deg);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.18) rotate(10deg);
+  }
+  52% {
+    opacity: 0.3;
+    transform: scale(0.78) rotate(24deg);
+  }
+  74% {
+    opacity: 0.1;
+    transform: scale(0.55) rotate(36deg);
+  }
+}

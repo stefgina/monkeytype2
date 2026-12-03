@@ -38,6 +38,7 @@ export type ModalId =
   | "ForgotPassword"
   | "UserReport"
   | "EditResultTags"
+  | "KeyboardSetup"
   | "TheRest";
 
 export type ModalVisibility = {

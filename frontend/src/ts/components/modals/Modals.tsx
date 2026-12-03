@@ -1,5 +1,6 @@
 import { JSXElement } from "solid-js";
 
+import { KeyboardSetupModal } from "../mt2/KeyboardSetupModal";
 import { ViewApeKeyModal } from "./account-settings/ViewApeKeyModal";
 import { AlertsModal } from "./alerts/AlertsModal";
 import { CommandlineModal } from "./CommandlineModal";
@@ -59,6 +60,7 @@ export function Modals(): JSXElement {
       <ForgotPasswordModal />
       <UserReportModal />
       <EditResultTagsModal />
+      <KeyboardSetupModal />
       <TheRestModal />
     </>
   );
