@@ -59,7 +59,7 @@ describe("boot", () => {
     await booted;
 
     expect(isAppReady()).toBe(true);
-    expect(MerchBanner.showIfNotClosedBefore).toHaveBeenCalledOnce();
+    expect(MerchBanner.showIfNotClosedBefore).not.toHaveBeenCalled();
     expect(ServerConfiguration.sync).toHaveBeenCalledOnce();
   });
 });
