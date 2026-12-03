@@ -1,16 +1,13 @@
 import { useQuery } from "@tanstack/solid-query";
-import { For, JSXElement } from "solid-js";
+import { For, JSXElement, Show } from "solid-js";
 
 import {
-  getContributorsQueryOptions,
   getSpeedHistogramQueryOptions,
-  getSupportersQueryOptions,
   getTypingStatsQueryOptions,
 } from "../../queries/public";
 import { showModal } from "../../states/modals";
 import { getTheme } from "../../theme/state";
 import { getNumberWithMagnitude } from "../../utils/numbers";
-import { Advertisement } from "../common/Advertisement";
 import AsyncContent from "../common/AsyncContent";
 import { Button } from "../common/Button";
 import { ChartJs } from "../common/ChartJs";
@@ -18,11 +15,16 @@ import { H2, H3 } from "../common/Headers";
 import { CommandlineHotkey } from "../core/hotkeys/CommandlineHotkey";
 import { QuickRestartHotkey } from "../core/hotkeys/QuickRestartHotkey";
 
+const MT2_SUPPORTERS: readonly string[] = [];
+
+const MT2_CONTRIBUTORS: readonly { name: string; href: string }[] = [
+  {
+    name: "Stefanos Ginargyros (@stefgina)",
+    href: "https://github.com/stefgina",
+  },
+];
+
 export function AboutPage(): JSXElement {
-  const contributors = useQuery(() => getContributorsQueryOptions());
-
-  const supporters = useQuery(() => getSupportersQueryOptions());
-
   const typingStats = useQuery(() => getTypingStatsQueryOptions());
 
   const speedHistogram = useQuery(() => getSpeedHistogramQueryOptions());
@@ -53,7 +55,7 @@ export function AboutPage(): JSXElement {
         </a>
         .
         <br />
-        An independent open-source fork of{" "}
+        An independent, ad-free open-source fork of{" "}
         <a
           href="https://github.com/monkeytypegame/monkeytype"
           target="_blank"
@@ -193,12 +195,14 @@ export function AboutPage(): JSXElement {
           that could track my scores when I started typing on split keyboards. I
           love Monkeytype (which I think is the best), so I built monkeytype2 on
           top of it with the additions I wanted: per-keyboard profiles (brand,
-          model, switches, physical layout, and keymap), layout-aware keystroke
-          heatmaps, and per-letter / per-hand analytics.
+          model, switches, physical category, and layout), layout-aware
+          keystroke heatmaps including symbols, slowest &amp; most missed keys,
+          and a per-key speed &amp; accuracy breakdown chart.
           <br />
           <br />
-          Test yourself in various modes, track your progress per keyboard, and
-          pinpoint your slowest and most missed keys.
+          monkeytype2 is completely ad-free and open-source under GNU GPL-3.0.
+          Test yourself in various modes, track separate scores for each
+          keyboard you own, and pinpoint the exact keys holding you back.
         </p>
       </section>
       <section>
@@ -215,7 +219,10 @@ export function AboutPage(): JSXElement {
         <p>
           You can use <QuickRestartHotkey /> to restart the typing test. Open
           the command line by pressing <CommandlineHotkey /> - there you can
-          access all the functionality you need without touching your mouse.
+          access all the functionality you need without touching your mouse. You
+          can also press <kbd>alt + k</kbd> to switch keyboards,{" "}
+          <kbd>alt + m / t</kbd> to cycle mode and length, and{" "}
+          <kbd>alt + 1-4</kbd> to jump between pages.
         </p>
       </section>
       <section>
@@ -248,19 +255,47 @@ export function AboutPage(): JSXElement {
             Calculated using the coefficient of variation of raw wpm and mapped
             onto a scale from 0 to 100.
           </dd>
+
+          <dt class="col-1 mr-4">per-keyboard stats</dt>
+          <dd class="col-2">
+            - separate personal bests, history, and averages tracked for each
+            keyboard setup (brand, model, switches, physical layout, and
+            keymap).
+          </dd>
+
+          <dt class="col-1 mr-4">keystroke heatmap</dt>
+          <dd class="col-2">
+            - physical layout-aware map (split columnar, split staggered,
+            ortholinear, alice, or staggered) showing per-key speed and accuracy
+            across letters and symbols.
+          </dd>
+
+          <dt class="col-1 mr-4">slowest keys</dt>
+          <dd class="col-2">
+            - keys with the highest average latency, expandable to all keys
+            statistically slower than your distribution (&gt; +0.75σ).
+          </dd>
+
+          <dt class="col-1 mr-4">most missed keys</dt>
+          <dd class="col-2">
+            - keys with the most errors, ordered by total misses and then worst
+            accuracy, expandable to all missed keys.
+          </dd>
+
+          <dt class="col-1 mr-4">per-key breakdown</dt>
+          <dd class="col-2">
+            - interactive chart comparing speed (wpm) or accuracy (%) for every
+            typed letter and symbol individually.
+          </dd>
         </dl>
       </section>
-      <Advertisement id="ad-about-1" visible="sellout" />
       <section>
         <H3 fa={{ icon: "fa-chart-area" }} text="results screen" />
         <p>
-          After completing a test you will be able to see your wpm, raw wpm,
-          accuracy, character stats, test length, leaderboards info and test
-          info (you can hover over some values to get floating point numbers).
-          You can also see a graph of your wpm and raw over the duration of the
-          test. Remember that the wpm line is a global average, while the raw
-          wpm line is a local, momentary value (meaning if you stop, the value
-          is 0).
+          After completing a test you will see your wpm, raw wpm, accuracy,
+          character stats, consistency, and speed graph over the duration of the
+          test — followed by your active keyboard&apos;s keystroke heatmap,
+          slowest &amp; most missed keys, and per-key breakdown chart.
         </p>
       </section>
       <section>
@@ -275,8 +310,8 @@ export function AboutPage(): JSXElement {
       <section>
         <H2 fa={{ icon: "fa-life-ring" }} text="support" />
         <p>
-          monkeytype2 is free and open-source under GNU GPL-3.0. Star the
-          project or contribute on GitHub!
+          monkeytype2 is completely ad-free, free to use, and open-source under
+          GNU GPL-3.0. Star the project, follow along, or contribute on GitHub!
         </p>
         <div class="mt-4 text-xl">
           <Button
@@ -301,25 +336,25 @@ export function AboutPage(): JSXElement {
             text="contact"
             fa={{ icon: "fa-envelope" }}
             onClick={() => showModal("Contact")}
-            class="w-full p-8"
+            class="w-full px-4 py-8 whitespace-nowrap"
           />
           <Button
             text="linkedin"
             fa={{ icon: "fa-linkedin", variant: "brand" }}
             href="https://www.linkedin.com/in/stefanos-gin/"
-            class="w-full p-8"
+            class="w-full px-4 py-8 whitespace-nowrap"
           />
           <Button
             text="stefgina github"
             fa={{ icon: "fa-github", variant: "brand" }}
             href="https://github.com/stefgina"
-            class="w-full p-8"
+            class="w-full px-4 py-8 whitespace-nowrap"
           />
           <Button
-            text="upstream monkeytype"
+            text="og monkeytype"
             fa={{ icon: "fa-code-branch" }}
             href="https://github.com/monkeytypegame/monkeytype"
-            class="w-full p-8"
+            class="w-full px-4 py-8 whitespace-nowrap"
           />
         </div>
       </section>
@@ -329,44 +364,28 @@ export function AboutPage(): JSXElement {
         <p>
           <Button
             variant="text"
-            text="Montydrei"
-            href="https://www.reddit.com/user/montydrei"
+            text="Monkeytype (original)"
+            href="https://monkeytype.com"
             class="p-0 pt-2 pr-2 pb-2"
           />
-          for the name suggestion
-        </p>
-        <p>
+          created by{" "}
           <Button
             variant="text"
-            text="Everyone"
-            href="https://www.reddit.com/r/MechanicalKeyboards/comments/gc6wx3/experimenting_with_a_completely_new_type_of/"
+            text="Miodec"
+            href="https://github.com/Miodec"
             class="p-0 pt-2 pr-2 pb-2"
           />
-          who provided valuable feedback on the original reddit post for the
-          prototype of this website
-        </p>
-        <p>
+          and the{" "}
           <Button
             variant="text"
-            text="Supporters"
-            href="#supporters_title"
-            class="p-0 pt-2 pr-2 pb-2"
-          />
-          who helped financially by donating, enabling optional ads or buying
-          merch
-        </p>
-        <p>
-          <Button
-            variant="text"
-            text="Contributors"
+            text="original Monkeytype contributors"
             href="https://github.com/monkeytypegame/monkeytype/graphs/contributors"
             class="p-0 pt-2 pr-2 pb-2"
           />
-          on GitHub that have helped with implementing various features, adding
-          themes and more
+          under GNU GPL-3.0 — the incredible foundation that makes monkeytype2
+          possible.
         </p>
       </section>
-      <Advertisement id="ad-about-2" visible="sellout" />
       <div></div>
       <section>
         <H2
@@ -374,21 +393,24 @@ export function AboutPage(): JSXElement {
           fa={{ icon: "fa-hand-holding-usd" }}
           text="top supporters"
         />
-        <AsyncContent
-          queries={{ supporters }}
-          errorMessage="Failed to get supporters"
+        <Show
+          when={MT2_SUPPORTERS.length > 0}
+          fallback={
+            <p class="text-sub">
+              monkeytype2 is a brand new ad-free project — no supporters listed
+              yet.
+            </p>
+          }
         >
-          {({ supportersData }) => (
-            <div
-              class="grid"
-              style={{
-                "grid-template-columns": "repeat(auto-fill, minmax(13em, 1fr))",
-              }}
-            >
-              <For each={supportersData()}>{(name) => <div>{name}</div>}</For>
-            </div>
-          )}
-        </AsyncContent>
+          <div
+            class="grid"
+            style={{
+              "grid-template-columns": "repeat(auto-fill, minmax(13em, 1fr))",
+            }}
+          >
+            <For each={MT2_SUPPORTERS}>{(name) => <div>{name}</div>}</For>
+          </div>
+        </Show>
       </section>
       <div></div>
       <section>
@@ -397,21 +419,25 @@ export function AboutPage(): JSXElement {
           fa={{ icon: "fa-code-branch" }}
           text="contributors"
         />
-        <AsyncContent
-          queries={{ contributors }}
-          errorMessage="Failed to get contributors"
+        <div
+          class="grid gap-y-2"
+          style={{
+            "grid-template-columns": "repeat(auto-fill, minmax(16em, 1fr))",
+          }}
         >
-          {({ contributorsData }) => (
-            <div
-              class="grid"
-              style={{
-                "grid-template-columns": "repeat(auto-fill, minmax(13em, 1fr))",
-              }}
-            >
-              <For each={contributorsData()}>{(name) => <div>{name}</div>}</For>
-            </div>
-          )}
-        </AsyncContent>
+          <For each={MT2_CONTRIBUTORS}>
+            {(contributor) => (
+              <a
+                href={contributor.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-text hover:text-main"
+              >
+                {contributor.name}
+              </a>
+            )}
+          </For>
+        </div>
       </section>
     </div>
   );

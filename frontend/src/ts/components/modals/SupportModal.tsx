@@ -16,8 +16,8 @@ export function SupportModal(): JSXElement {
       modalClass="max-w-4xl"
     >
       <div>
-        <strong class="text-text">monkeytype2</strong> is built and maintained
-        by{" "}
+        <strong class="text-text">monkeytype2</strong> is completely ad-free,
+        built and maintained by{" "}
         <a
           href="https://github.com/stefgina"
           target="_blank"
@@ -27,10 +27,10 @@ export function SupportModal(): JSXElement {
           Stefanos Ginargyros (@stefgina)
         </a>
         , extending the open-source Monkeytype codebase (GNU GPL-3.0) with
-        per-letter analytics, per-hand balance metrics, and multi-keyboard
-        profiles. <Fa icon="fa-heart" />
+        per-keyboard profiles, layout-aware heatmaps, and per-key analytics.{" "}
+        <Fa icon="fa-heart" />
       </div>
-      <div class="grid grid-cols-1 gap-4 xs:grid-cols-2 md:grid-cols-3">
+      <div class="grid grid-cols-1 gap-4 xs:grid-cols-2 md:grid-cols-4">
         <Button
           variant="button"
           href="https://github.com/stefgina"
@@ -45,7 +45,7 @@ export function SupportModal(): JSXElement {
         />
         <Button
           variant="button"
-          href="https://github.com/stefgina?tab=repositories"
+          href="https://github.com/stefgina/monkeytype2"
           fa={{
             icon: "fa-star",
             fixedWidth: true,
@@ -56,13 +56,25 @@ export function SupportModal(): JSXElement {
         />
         <Button
           variant="button"
+          href="https://www.instagram.com/tohavasu/"
+          fa={{
+            variant: "brand",
+            icon: "fa-instagram",
+            fixedWidth: true,
+            size: iconScale,
+          }}
+          text="Instagram (@tohavasu)"
+          class={buttonClass}
+        />
+        <Button
+          variant="button"
           href="https://github.com/monkeytypegame/monkeytype"
           fa={{
             icon: "fa-code",
             fixedWidth: true,
             size: iconScale,
           }}
-          text="Original Monkeytype"
+          text="OG Monkeytype"
           class={buttonClass}
         />
       </div>

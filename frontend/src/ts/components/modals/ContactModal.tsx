@@ -11,7 +11,8 @@ export function ContactModal(): JSXElement {
   return (
     <AnimatedModal id="Contact" modalClass="max-w-4xl" title="Contact">
       <div>
-        <strong class="text-text">monkeytype2</strong> is maintained by{" "}
+        <strong class="text-text">monkeytype2</strong> is an ad-free,
+        open-source fork of Monkeytype (GNU GPL-3.0), maintained by{" "}
         <a
           href="https://github.com/stefgina"
           target="_blank"
@@ -19,13 +20,12 @@ export function ContactModal(): JSXElement {
           class="text-main underline"
         >
           Stefanos Ginargyros (@stefgina)
-        </a>{" "}
-        as an independent GPL-3.0 fork of Monkeytype.
+        </a>
+        .
         <br />
         <br />
-        Reach out via GitHub for questions, feedback, feature requests, or bug
-        reports. You can manage your local account, keyboard setups, and stats
-        on the{" "}
+        Reach out for questions, feedback, feature requests, or bug reports. You
+        can manage your local account, keyboard setups, and stats on the{" "}
         <Link
           to="/account"
           onClick={() => {
@@ -39,6 +39,17 @@ export function ContactModal(): JSXElement {
       <div class="mt-4 grid gap-4 md:grid-cols-2">
         <Button
           variant="button"
+          href="https://github.com/stefgina"
+          text="GitHub (@stefgina)"
+          class={buttonClass}
+          fa={{
+            variant: "brand",
+            icon: "fa-github",
+            fixedWidth: true,
+          }}
+        />
+        <Button
+          variant="button"
           href="https://www.linkedin.com/in/stefanos-gin/"
           fa={{
             variant: "brand",
@@ -50,33 +61,23 @@ export function ContactModal(): JSXElement {
         />
         <Button
           variant="button"
-          href="https://github.com/stefgina"
-          text="GitHub Profile (@stefgina)"
-          class={buttonClass}
+          href="https://www.instagram.com/tohavasu/"
           fa={{
             variant: "brand",
-            icon: "fa-github",
+            icon: "fa-instagram",
             fixedWidth: true,
           }}
-        />
-        <Button
-          variant="button"
-          href="https://github.com/stefgina?tab=repositories"
-          fa={{
-            icon: "fa-code-branch",
-            fixedWidth: true,
-          }}
-          text="Repositories & Source"
+          text="Instagram (@tohavasu)"
           class={buttonClass}
         />
         <Button
           variant="button"
-          href="https://github.com/monkeytypegame/monkeytype"
+          href="https://monkeytype.com"
           fa={{
-            icon: "fa-balance-scale",
+            icon: "fa-keyboard",
             fixedWidth: true,
           }}
-          text="Upstream Monkeytype (GPL-3.0)"
+          text="OG Monkeytype"
           class={buttonClass}
         />
       </div>
