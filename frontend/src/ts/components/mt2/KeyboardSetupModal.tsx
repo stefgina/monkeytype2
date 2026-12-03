@@ -242,13 +242,19 @@ export function KeyboardSetupModal(): JSXElement {
   });
 
   const handleSelectKeyboard = (id: string): void => {
+    if (mt2Account.activeKeyboardId === id) {
+      setActiveKeyboard("");
+      showNoticeNotification("keyboard unselected", {
+        durationMs: 1200,
+      });
+      return;
+    }
     setActiveKeyboard(id);
     const kb = mt2Account.keyboards.find((k) => k.id === id);
     if (kb) {
       syncKeymapLayout(kb.defaultLayout);
       showNoticeNotification(`${kb.brand} → ${kb.name}`, {
         durationMs: 1400,
-        accent: "purple",
       });
     }
   };
@@ -280,7 +286,6 @@ export function KeyboardSetupModal(): JSXElement {
       syncKeymapLayout(created.defaultLayout);
       showNoticeNotification(`added ${created.brand} → ${created.name}`, {
         durationMs: 1600,
-        accent: "purple",
       });
       resetForm();
       hideModal("KeyboardSetup");
@@ -374,8 +379,8 @@ export function KeyboardSetupModal(): JSXElement {
                       class={cn(
                         "h-3.5 w-3.5 shrink-0 rounded-full border-2 transition-colors",
                         isActive()
-                          ? "border-[#a855f7] bg-[#a855f7]"
-                          : "border-sub/50 bg-transparent group-hover:border-[#a855f7]/70",
+                          ? "border-main bg-main"
+                          : "border-sub/50 bg-transparent group-hover:border-main/70",
                       )}
                     ></span>
 
@@ -482,9 +487,7 @@ export function KeyboardSetupModal(): JSXElement {
                       const target = editingId();
                       if (target !== null && target.length > 0) {
                         deleteKeyboard(target);
-                        showNoticeNotification("keyboard removed", {
-                          accent: "purple",
-                        });
+                        showNoticeNotification("keyboard removed");
                         resetForm();
                         setKeyboardModalMode("list");
                       }

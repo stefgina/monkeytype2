@@ -8,7 +8,7 @@ import { getConfig } from "../../../config/store";
 import { createEffectOn } from "../../../hooks/effects";
 import { useRefWithUtils } from "../../../hooks/useRefWithUtils";
 import { openKeyboardSetupModal } from "../../../mt2/modal-state";
-import { getActiveKeyboard } from "../../../mt2/store";
+import { isKeyboardSelected } from "../../../mt2/store";
 import { showModal } from "../../../states/modals";
 import { isFocusMode } from "../../../states/test";
 import { isTestRestarting, isTestFinished } from "../../../test/engine/state";
@@ -17,7 +17,6 @@ import { FaObject } from "../../../types/font-awesome";
 import { cn } from "../../../utils/cn";
 import { Anime } from "../../common/anime";
 import { Button } from "../../common/Button";
-import { Fa } from "../../common/Fa";
 
 const variables = cn(
   "[--card-gap:0.25em] [--font-size:0.5em] [--horizontal-padding:0.4em] [--vertical-padding:0.5rem]",
@@ -52,13 +51,13 @@ export function TestConfig(): JSXElement {
         <Button
           class="flex place-self-center px-4 py-2"
           variant="button"
+          active={isKeyboardSelected()}
           onClick={() => openKeyboardSetupModal("list")}
-        >
-          <span class="text-[#a855f7]">
-            <Fa icon="fa-keyboard" />
-          </span>
-          <span>{getActiveKeyboard().name}</span>
-        </Button>
+          text="keyboard"
+          fa={{
+            icon: "fa-keyboard",
+          }}
+        />
         <Button
           class="flex place-self-center px-4 py-2"
           variant="button"
@@ -105,20 +104,12 @@ function PuncAndNum(): JSXElement {
   return (
     <div class="mr-(--card-gap) flex w-max items-center gap-(--card-gap) place-self-end">
       <div class={cardClass}>
-        <Button
-          variant="text"
-          class={cn(buttonClass, "whitespace-nowrap")}
-          disabled={isFocusMode() || isTestFinished()}
-          onClick={() => {
-            if (isTestRestarting()) return;
-            openKeyboardSetupModal("list");
-          }}
-        >
-          <span class="text-[#a855f7]">
-            <Fa icon="fa-keyboard" fixedWidth />
-          </span>
-          <span>{getActiveKeyboard().name}</span>
-        </Button>
+        <TCButton
+          fa={{ icon: "fa-keyboard" }}
+          text="keyboard"
+          active={isKeyboardSelected()}
+          onClick={() => openKeyboardSetupModal("list")}
+        />
       </div>
       <Anime
         class="w-max"

@@ -146,7 +146,7 @@ function createDefaultAccount(): Mt2AccountData {
     version: 1,
     username: "stefgina",
     bio: "per-keyboard typing analytics",
-    activeKeyboardId: DEFAULT_KEYBOARDS[0]?.id ?? "kb-kinesis-360",
+    activeKeyboardId: "",
     activeLayout: "qwerty",
     keyboards: DEFAULT_KEYBOARDS.map((k) => ({ ...k })),
     sessions: [],
@@ -164,11 +164,9 @@ function loadFromStorage(): Mt2AccountData {
       Array.isArray(parsed.keyboards) && parsed.keyboards.length > 0
         ? parsed.keyboards.map((k, idx) => hydrateKeyboard(k, idx))
         : DEFAULT_KEYBOARDS.map((k) => ({ ...k }));
-    const activeKeyboard =
-      keyboards.find((k) => k.id === parsed.activeKeyboardId) ??
-      keyboards[0] ??
-      createDefaultAccount().keyboards[0];
-    if (activeKeyboard === undefined) return createDefaultAccount();
+    const matchedActive = keyboards.find(
+      (k) => k.id === parsed.activeKeyboardId,
+    );
 
     return {
       version: 1,
@@ -180,8 +178,8 @@ function loadFromStorage(): Mt2AccountData {
         typeof parsed.bio === "string"
           ? parsed.bio
           : "per-keyboard typing analytics",
-      activeKeyboardId: activeKeyboard.id,
-      activeLayout: activeKeyboard.defaultLayout,
+      activeKeyboardId: matchedActive?.id ?? "",
+      activeLayout: matchedActive?.defaultLayout ?? "qwerty",
       keyboards,
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
       deletedKeyboardIds: Array.isArray(parsed.deletedKeyboardIds)
@@ -228,6 +226,13 @@ function persist(): void {
 
 export { mt2Account, lastRecordedSession };
 
+export function isKeyboardSelected(): boolean {
+  return (
+    mt2Account.activeKeyboardId.length > 0 &&
+    mt2Account.keyboards.some((k) => k.id === mt2Account.activeKeyboardId)
+  );
+}
+
 export function getActiveKeyboard(): KeyboardSetup {
   return (
     mt2Account.keyboards.find((k) => k.id === mt2Account.activeKeyboardId) ??
@@ -246,6 +251,11 @@ export function getActiveKeyboard(): KeyboardSetup {
 }
 
 export function setActiveKeyboard(keyboardId: string): void {
+  if (keyboardId.length === 0) {
+    setMt2Account("activeKeyboardId", "");
+    persist();
+    return;
+  }
   const kb = mt2Account.keyboards.find((k) => k.id === keyboardId);
   if (!kb) return;
   setMt2Account({
@@ -646,22 +656,19 @@ export function mergeMt2AccountData(
 
   // If local machine had zero sessions and remote has activeKeyboardId, adopt remote's active keyboard
   const preferredActiveId =
-    local.sessions.length === 0 &&
+    local.activeKeyboardId.length === 0 &&
     typeof remote.activeKeyboardId === "string" &&
     mergedKeyboards.some((k) => k.id === remote.activeKeyboardId)
       ? remote.activeKeyboardId
       : local.activeKeyboardId;
 
-  const activeKb =
-    mergedKeyboards.find((k) => k.id === preferredActiveId) ??
-    mergedKeyboards[0] ??
-    createDefaultAccount().keyboards[0];
+  const activeKb = mergedKeyboards.find((k) => k.id === preferredActiveId);
 
   return {
     version: 1,
     username: local.username,
     bio: local.bio,
-    activeKeyboardId: activeKb?.id ?? "kb-kinesis-360",
+    activeKeyboardId: activeKb?.id ?? "",
     activeLayout: activeKb?.defaultLayout ?? "qwerty",
     keyboards: mergedKeyboards,
     sessions: mergedSessions,

@@ -294,7 +294,7 @@ export async function signInMt2WithGoogle(): Promise<boolean> {
     trackMt2Event("sync_sign_in", { provider: "google" });
     showNoticeNotification(
       `synced as ${cred.user.email ?? cred.user.displayName ?? "account"}`,
-      { accent: "purple", durationMs: 2000 },
+      { durationMs: 2000 },
     );
     return true;
   } catch (e) {
@@ -314,7 +314,7 @@ export async function signInMt2WithGithub(): Promise<boolean> {
     trackMt2Event("sync_sign_in", { provider: "github" });
     showNoticeNotification(
       `synced as ${cred.user.email ?? cred.user.displayName ?? "GitHub"}`,
-      { accent: "purple", durationMs: 2000 },
+      { durationMs: 2000 },
     );
     return true;
   } catch (e) {
@@ -329,7 +329,6 @@ export async function signOutMt2Cloud(): Promise<void> {
   if (ctx === null) return;
   await signOut(ctx.auth);
   showNoticeNotification("signed out · local stats kept in browser", {
-    accent: "purple",
     durationMs: 2000,
   });
 }
@@ -340,7 +339,6 @@ export async function syncMt2Now(): Promise<void> {
   await pullAndMergeAndPush(user.uid, true);
   if (syncStatus() === "synced") {
     showNoticeNotification("synced across machines", {
-      accent: "purple",
       durationMs: 1400,
     });
   }
