@@ -36,7 +36,7 @@ export function ContactModal(): JSXElement {
         </Link>{" "}
         page.
       </div>
-      <div class="mt-4 grid gap-4 md:grid-cols-2">
+      <div class="mt-4 grid gap-4 md:grid-cols-3">
         <Button
           variant="button"
           href="https://github.com/stefgina"
@@ -56,18 +56,7 @@ export function ContactModal(): JSXElement {
             icon: "fa-linkedin",
             fixedWidth: true,
           }}
-          text="LinkedIn (Stefanos Ginargyros)"
-          class={buttonClass}
-        />
-        <Button
-          variant="button"
-          href="https://www.instagram.com/tohavasu/"
-          fa={{
-            variant: "brand",
-            icon: "fa-instagram",
-            fixedWidth: true,
-          }}
-          text="Instagram (@tohavasu)"
+          text="LinkedIn"
           class={buttonClass}
         />
         <Button

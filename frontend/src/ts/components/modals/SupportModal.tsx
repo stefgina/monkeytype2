@@ -30,7 +30,7 @@ export function SupportModal(): JSXElement {
         per-keyboard profiles, layout-aware heatmaps, and per-key analytics.{" "}
         <Fa icon="fa-heart" />
       </div>
-      <div class="grid grid-cols-1 gap-4 xs:grid-cols-2 md:grid-cols-4">
+      <div class="grid grid-cols-1 gap-4 xs:grid-cols-2 md:grid-cols-3">
         <Button
           variant="button"
           href="https://github.com/stefgina"
@@ -52,18 +52,6 @@ export function SupportModal(): JSXElement {
             size: iconScale,
           }}
           text="Star on GitHub"
-          class={buttonClass}
-        />
-        <Button
-          variant="button"
-          href="https://www.instagram.com/tohavasu/"
-          fa={{
-            variant: "brand",
-            icon: "fa-instagram",
-            fixedWidth: true,
-            size: iconScale,
-          }}
-          text="Instagram (@tohavasu)"
           class={buttonClass}
         />
         <Button
