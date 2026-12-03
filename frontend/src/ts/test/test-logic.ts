@@ -1,4 +1,5 @@
 import { getLocalPB } from "../queries/user";
+import { submitSessionToLeaderboard } from "../mt2/leaderboard";
 import { recordCompletedTest } from "../mt2/store";
 import {
   getRememberLazyMode,
@@ -858,7 +859,8 @@ function onResult({
     check !== "afk" &&
     ce.charStats[0] > 0
   ) {
-    recordCompletedTest(ce, eventLog);
+    const recorded = recordCompletedTest(ce, eventLog);
+    void submitSessionToLeaderboard(recorded);
   }
 
   const uid = getUserId();

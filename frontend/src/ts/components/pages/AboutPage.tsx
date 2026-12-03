@@ -34,7 +34,7 @@ export function AboutPage(): JSXElement {
         </a>
         .
         <br />
-        An independent, ad-free, no-login open-source fork of{" "}
+        An independent, ad-free open-source fork of{" "}
         <a
           href="https://github.com/monkeytypegame/monkeytype"
           target="_blank"
@@ -54,12 +54,15 @@ export function AboutPage(): JSXElement {
           top of it with the additions I wanted: per-keyboard profiles (brand,
           model, switches, physical category, and layout), layout-aware
           keystroke heatmaps including symbols, slowest &amp; most missed keys,
-          and a per-key speed &amp; accuracy breakdown chart.
+          a per-key speed &amp; accuracy breakdown chart, and keyboard-aware
+          leaderboards.
           <br />
           <br />
-          monkeytype2 is completely ad-free, requires no account or login, and
-          saves everything locally in your browser (with JSON export anytime on
-          the stats page). Just open it, pick your keyboard, and type.
+          monkeytype2 is completely ad-free and local-first — you can start
+          typing immediately with everything saved in your browser (plus JSON
+          export anytime). Optionally sign in with Google or email to sync your
+          keyboards and scores across machines and register your personal bests
+          on the leaderboards.
         </p>
       </section>
       <section>
@@ -143,6 +146,20 @@ export function AboutPage(): JSXElement {
           <dd class="col-2">
             - interactive chart comparing speed (wpm) or accuracy (%) for every
             typed letter and symbol individually.
+          </dd>
+
+          <dt class="col-1 mr-4">leaderboards</dt>
+          <dd class="col-2">
+            - overall and per-keyboard-category rankings showing each
+            player&apos;s keyboard, switches, and layout. Signed-out visitors
+            can preview where their local best stands; sign in to register your
+            score in the database.
+          </dd>
+
+          <dt class="col-1 mr-4">cloud sync</dt>
+          <dd class="col-2">
+            - optional sign-in via Google or email &amp; password to sync your
+            keyboards and typing history across all your devices.
           </dd>
         </dl>
       </section>

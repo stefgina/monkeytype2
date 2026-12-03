@@ -146,7 +146,7 @@ function createDefaultAccount(): Mt2AccountData {
     version: 1,
     username: "stefgina",
     bio: "per-keyboard typing analytics",
-    activeKeyboardId: "",
+    activeKeyboardId: DEFAULT_KEYBOARDS[0]?.id ?? "kb-kinesis-360",
     activeLayout: "qwerty",
     keyboards: DEFAULT_KEYBOARDS.map((k) => ({ ...k })),
     sessions: [],

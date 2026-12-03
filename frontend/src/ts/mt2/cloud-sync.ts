@@ -1,9 +1,12 @@
 import type { FirebaseApp } from "firebase/app";
 import {
+  createUserWithEmailAndPassword,
   getAuth,
   GithubAuthProvider,
   GoogleAuthProvider,
   onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
   type Auth,
@@ -319,6 +322,79 @@ export async function signInMt2WithGithub(): Promise<boolean> {
     return true;
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Sign-in cancelled";
+    setSyncError(msg);
+    return false;
+  }
+}
+
+export async function signInMt2WithEmail(
+  email: string,
+  password: string,
+): Promise<boolean> {
+  const ctx = ensureFirebase();
+  if (ctx === null) return false;
+  try {
+    setSyncError(null);
+    const cred = await signInWithEmailAndPassword(
+      ctx.auth,
+      email.trim(),
+      password,
+    );
+    trackMt2Event("sync_sign_in", { provider: "email" });
+    showNoticeNotification(`signed in as ${cred.user.email ?? "account"}`, {
+      durationMs: 2000,
+    });
+    return true;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Sign-in failed";
+    setSyncError(msg);
+    return false;
+  }
+}
+
+export async function signUpMt2WithEmail(
+  email: string,
+  password: string,
+): Promise<boolean> {
+  const ctx = ensureFirebase();
+  if (ctx === null) return false;
+  try {
+    setSyncError(null);
+    const cred = await createUserWithEmailAndPassword(
+      ctx.auth,
+      email.trim(),
+      password,
+    );
+    trackMt2Event("sync_sign_in", { provider: "email_signup" });
+    showNoticeNotification(
+      `account created · ${cred.user.email ?? "signed in"}`,
+      { durationMs: 2000 },
+    );
+    return true;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Sign-up failed";
+    setSyncError(msg);
+    return false;
+  }
+}
+
+export async function resetMt2Password(email: string): Promise<boolean> {
+  const ctx = ensureFirebase();
+  if (ctx === null) return false;
+  const trimmed = email.trim();
+  if (trimmed.length === 0) {
+    setSyncError("enter your email address first");
+    return false;
+  }
+  try {
+    setSyncError(null);
+    await sendPasswordResetEmail(ctx.auth, trimmed);
+    showNoticeNotification(`password reset sent to ${trimmed}`, {
+      durationMs: 2600,
+    });
+    return true;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Could not send reset email";
     setSyncError(msg);
     return false;
   }

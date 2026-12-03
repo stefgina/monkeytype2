@@ -1,10 +1,12 @@
 import { JSXElement, onMount, Show } from "solid-js";
 
+import { createEffectOn } from "../../../hooks/effects";
 import {
   initMt2CloudSync,
   syncStatus,
   syncUser,
 } from "../../../mt2/cloud-sync";
+import { syncAllPersonalBestsToLeaderboard } from "../../../mt2/leaderboard";
 import { showModal } from "../../../states/modals";
 import { getRoutePage } from "../../../states/router";
 import { isFocusMode } from "../../../states/test";
@@ -17,6 +19,15 @@ export function Nav(): JSXElement {
   onMount(() => {
     initMt2CloudSync();
   });
+
+  createEffectOn(
+    () => syncUser()?.uid,
+    (uid) => {
+      if (uid !== undefined) {
+        void syncAllPersonalBestsToLeaderboard();
+      }
+    },
+  );
 
   const buttonClass = () =>
     cn("aspect-square", {
@@ -36,67 +47,85 @@ export function Nav(): JSXElement {
   };
 
   return (
-    <nav class={cn("z-5 flex w-full items-center gap-1 md:gap-2")}>
-      <Button
-        variant="text"
-        fa={{
-          icon: "fa-keyboard",
-          fixedWidth: true,
-        }}
-        to="/"
-        class={buttonClass()}
-        dataset={{
-          "data-nav-item": "test",
-        }}
-        onClick={() => {
-          if (getRoutePage() === "test") void restartTest();
-        }}
-      />
-      <div class="relative inline-flex">
+    <nav class={cn("z-5 flex w-full items-center justify-end gap-1 md:gap-2")}>
+      <div class="flex items-center gap-1 md:absolute md:left-1/2 md:-translate-x-1/2 md:gap-2">
         <Button
           variant="text"
           fa={{
-            icon: "fa-chart-bar",
+            icon: "fa-keyboard",
             fixedWidth: true,
           }}
-          to="/account"
+          to="/"
+          class={buttonClass()}
+          dataset={{
+            "data-nav-item": "test",
+          }}
+          onClick={() => {
+            if (getRoutePage() === "test") void restartTest();
+          }}
+        />
+        <div class="relative inline-flex">
+          <Button
+            variant="text"
+            fa={{
+              icon: "fa-chart-bar",
+              fixedWidth: true,
+            }}
+            to="/account"
+            class={buttonClass()}
+            balloon={{
+              text: "Stats & Keyboards (Alt+2)",
+              position: "down",
+            }}
+            dataset={{
+              "data-nav-item": "stats",
+            }}
+          />
+          <Show when={!isFocusMode()}>
+            <Mt2Sparkles />
+          </Show>
+        </div>
+        <Button
+          variant="text"
+          fa={{
+            icon: "fa-crown",
+            fixedWidth: true,
+          }}
           class={buttonClass()}
           balloon={{
-            text: "Stats & Keyboards (Alt+2)",
+            text: "Leaderboards",
             position: "down",
           }}
           dataset={{
-            "data-nav-item": "stats",
+            "data-nav-item": "leaderboards",
+          }}
+          to="/leaderboards"
+        />
+        <Button
+          variant="text"
+          fa={{
+            icon: "fa-info",
+            fixedWidth: true,
+          }}
+          class={buttonClass()}
+          dataset={{
+            "data-nav-item": "about",
+          }}
+          to="/about"
+        />
+        <Button
+          variant="text"
+          fa={{
+            icon: "fa-cog",
+            fixedWidth: true,
+          }}
+          class={buttonClass()}
+          to="/settings"
+          dataset={{
+            "data-nav-item": "settings",
           }}
         />
-        <Show when={!isFocusMode()}>
-          <Mt2Sparkles />
-        </Show>
       </div>
-      <Button
-        variant="text"
-        fa={{
-          icon: "fa-info",
-          fixedWidth: true,
-        }}
-        class={buttonClass()}
-        dataset={{
-          "data-nav-item": "about",
-        }}
-        to="/about"
-      />
-      <Button
-        variant="text"
-        fa={{
-          icon: "fa-cog",
-          fixedWidth: true,
-        }}
-        class={buttonClass()}
-        to="/settings"
-        dataset={{
-          "data-nav-item": "settings",
-        }}
-      />
 
       <div class="ml-auto">
         <Show

@@ -42,7 +42,6 @@ let prevPage: PageName = "loading";
 
 const DISABLED_PAGES = new Set<PageName>([
   "login",
-  "leaderboards",
   "friends",
   "profile",
   "profileSearch",
