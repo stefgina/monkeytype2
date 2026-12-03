@@ -6,6 +6,7 @@ import {
   PluginOption,
   CSSOptions,
 } from "vite";
+import fs from "node:fs";
 import path from "node:path";
 import injectHTML from "vite-plugin-html-inject";
 import childProcess from "child_process";
@@ -128,8 +129,8 @@ function getPlugins({
       injectRegister: null,
       registerType: "autoUpdate",
       manifest: {
-        short_name: "Monkeytype",
-        name: "Monkeytype",
+        short_name: "monkeytype2",
+        name: "monkeytype2",
         start_url: "/",
         icons: [
           {
@@ -333,9 +334,6 @@ export default defineConfig(({ mode }): UserConfig => {
   const isDevelopment = mode !== "production";
 
   if (!isDevelopment) {
-    if (env["RECAPTCHA_SITE_KEY"] === undefined) {
-      throw new Error(`${mode}: RECAPTCHA_SITE_KEY is not defined`);
-    }
     if (useSentry && env["SENTRY_AUTH_TOKEN"] === undefined) {
       throw new Error(`${mode}: SENTRY_AUTH_TOKEN is not defined`);
     }
@@ -353,12 +351,14 @@ export default defineConfig(({ mode }): UserConfig => {
     resolve: {
       alias: [
         ...workspacePackagesAlias,
-        ...(isDevelopment
+        ...(fs.existsSync(
+          path.resolve(__dirname, "src/ts/constants/firebase-config.ts"),
+        )
           ? []
           : [
               {
                 find: /\/constants\/firebase-config$/,
-                replacement: "/constants/firebase-config-live",
+                replacement: "/constants/firebase-config-example",
               },
             ]),
       ],

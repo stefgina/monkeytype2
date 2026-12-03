@@ -16,7 +16,6 @@ import {
 } from "./pw";
 import { adSlotMediaQueries } from "../../components/common/Advertisement";
 import { isTestActive } from "../../test/engine/state";
-import { isDevEnvironment } from "../../utils/env";
 import {
   getAdBlock,
   getCookieBlocker,
@@ -27,8 +26,8 @@ import {
 
 let initialised = false;
 
-// dev: the slots show as empty placeholders, no third party ad scripts load
-const noAdScripts = isDevEnvironment();
+// monkeytype2: disable third-party ad/CMP scripts
+const noAdScripts = true;
 
 // export let choice: "eg" | "pw" = Math.random() < 0.5 ? "eg" : "pw";
 const choice: "eg" | "pw" = "pw";

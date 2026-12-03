@@ -1,5 +1,4 @@
 import { batch } from "solid-js";
-import { addBanner } from "../states/banners";
 import {
   isAuthAvailable,
   setAuthAvailable,
@@ -8,7 +7,6 @@ import {
   setPendingSignUpUser,
   setProviderAuthMethods,
 } from "./state";
-import { isDevEnvironment } from "../utils/env";
 
 import {
   AuthProvider,
@@ -51,15 +49,8 @@ export async function initAuth(authProvider: AuthProvider): Promise<void> {
     });
   } catch (e) {
     setAuthAvailable(false);
-    console.error("Auth provider failed to initialize", e);
+    console.debug("Auth provider unavailable (using local account mode)", e);
     setUserState(null);
-    if (isDevEnvironment()) {
-      addBanner({
-        level: "notice",
-        text: `Dev Info: Auth provider failed to initialize. Check console for details`,
-        icon: "fas fa-exclamation-triangle",
-      });
-    }
   }
 }
 
