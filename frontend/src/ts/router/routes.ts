@@ -33,12 +33,6 @@ import {
   getRankQueryOptions,
 } from "../queries/leaderboards";
 import { getUserProfile } from "../queries/profile";
-import {
-  getContributorsQueryOptions,
-  getSpeedHistogramQueryOptions,
-  getSupportersQueryOptions,
-  getTypingStatsQueryOptions,
-} from "../queries/public";
 import { getServerConfigurationQueryOptions } from "../queries/server-configuration";
 import { AccountSettingsSearchSchema } from "../states/account-settings";
 import {
@@ -286,13 +280,6 @@ const about = createRoute({
   path: "/about",
   staticData: { page: "about" },
   component: createRouterPage(AboutPage),
-  // background data: start the fetches, the page shows its section loaders
-  loader: ({ context: { queryClient } }) => {
-    void queryClient.query(getContributorsQueryOptions()).catch(noop);
-    void queryClient.query(getSupportersQueryOptions()).catch(noop);
-    void queryClient.query(getTypingStatsQueryOptions()).catch(noop);
-    void queryClient.query(getSpeedHistogramQueryOptions()).catch(noop);
-  },
 });
 
 const settings = createRoute({

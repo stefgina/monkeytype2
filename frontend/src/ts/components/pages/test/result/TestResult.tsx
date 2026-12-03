@@ -125,9 +125,9 @@ function LoginPrompt(): JSXElement {
   return (
     <Show when={!isAuthenticated() && !getIsScreenshotting()}>
       <div class="mb-4 text-center text-xs text-sub">
-        Saved locally to your{" "}
+        Saved locally in your browser ·{" "}
         <Link to="/account" tabIndex={-1} class="text-main underline">
-          account &amp; keyboard stats
+          view keyboard stats
         </Link>
       </div>
     </Show>

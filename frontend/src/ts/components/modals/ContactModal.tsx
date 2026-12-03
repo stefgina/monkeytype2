@@ -24,15 +24,15 @@ export function ContactModal(): JSXElement {
         .
         <br />
         <br />
-        Reach out for questions, feedback, feature requests, or bug reports. You
-        can manage your local account, keyboard setups, and stats on the{" "}
+        Reach out for questions, feedback, feature requests, or bug reports.
+        Your keyboard setups and stats are saved locally in your browser on the{" "}
         <Link
           to="/account"
           onClick={() => {
             hideModal("Contact");
           }}
         >
-          account
+          stats
         </Link>{" "}
         page.
       </div>

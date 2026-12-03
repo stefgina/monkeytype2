@@ -1,16 +1,7 @@
-import { useQuery } from "@tanstack/solid-query";
 import { For, JSXElement, Show } from "solid-js";
 
-import {
-  getSpeedHistogramQueryOptions,
-  getTypingStatsQueryOptions,
-} from "../../queries/public";
 import { showModal } from "../../states/modals";
-import { getTheme } from "../../theme/state";
-import { getNumberWithMagnitude } from "../../utils/numbers";
-import AsyncContent from "../common/AsyncContent";
 import { Button } from "../common/Button";
-import { ChartJs } from "../common/ChartJs";
 import { H2, H3 } from "../common/Headers";
 import { CommandlineHotkey } from "../core/hotkeys/CommandlineHotkey";
 import { QuickRestartHotkey } from "../core/hotkeys/QuickRestartHotkey";
@@ -25,18 +16,6 @@ const MT2_CONTRIBUTORS: readonly { name: string; href: string }[] = [
 ];
 
 export function AboutPage(): JSXElement {
-  const typingStats = useQuery(() => getTypingStatsQueryOptions());
-
-  const speedHistogram = useQuery(() => getSpeedHistogramQueryOptions());
-
-  const numberOfHistogramRecords = (data?: { y: number }[]) => {
-    if (data === undefined) return "";
-    const sum = getNumberWithMagnitude(
-      data.reduce((sum, it) => (sum += it.y), 0),
-    );
-    return `${sum.roundedTo2} ${sum.orderOfMagnitude}`;
-  };
-
   return (
     <div class="content-grid grid gap-8">
       <section class="text-center text-sub">
@@ -55,7 +34,7 @@ export function AboutPage(): JSXElement {
         </a>
         .
         <br />
-        An independent, ad-free open-source fork of{" "}
+        An independent, ad-free, no-login open-source fork of{" "}
         <a
           href="https://github.com/monkeytypegame/monkeytype"
           target="_blank"
@@ -65,128 +44,6 @@ export function AboutPage(): JSXElement {
         </a>{" "}
         (originally created by Miodec &amp; contributors, licensed under GNU
         GPL-3.0).
-      </section>
-      <section>
-        <AsyncContent
-          alwaysShowContent
-          queries={{ typingStats }}
-          errorMessage="Failed to get global typing stats"
-        >
-          {({ typingStatsData }) => (
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <For
-                each={
-                  [
-                    [
-                      "total tests started",
-                      () => typingStatsData()?.testsStarted,
-                    ],
-                    ["total typing time", () => typingStatsData()?.timeTyping],
-                    [
-                      "total tests completed",
-                      () => typingStatsData()?.testsCompleted,
-                    ],
-                  ] as const
-                }
-              >
-                {([title, stat]) => (
-                  <div class="text-center">
-                    <div class="text-sub">{title}</div>
-                    <div class="text-5xl">{stat()?.text ?? "-"}</div>
-                    <div class="text-xl">{stat()?.subText ?? "-"}</div>
-                  </div>
-                )}
-              </For>
-            </div>
-          )}
-        </AsyncContent>
-      </section>
-      <section class="h-48 w-full">
-        <AsyncContent
-          alwaysShowContent
-          queries={{ speedHistogram }}
-          errorMessage="Failed to get global speed stats for histogram"
-        >
-          {({ speedHistogramData }) => (
-            <>
-              <ChartJs
-                name="SpeedHistogram"
-                type="bar"
-                data={{
-                  labels: speedHistogramData()?.labels ?? [],
-                  datasets: [
-                    {
-                      yAxisID: "count",
-                      label: "Users",
-                      data: speedHistogramData()?.data ?? [],
-                      minBarLength: 2,
-                      backgroundColor: getTheme().main,
-                      borderColor: getTheme().main,
-                    },
-                  ],
-                }}
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  hover: {
-                    mode: "nearest",
-                    intersect: false,
-                  },
-                  scales: {
-                    x: {
-                      axis: "x",
-                      bounds: "ticks",
-                      display: true,
-                      title: {
-                        display: false,
-                        text: "Bucket",
-                      },
-                      offset: true,
-                    },
-                    count: {
-                      axis: "y",
-                      beginAtZero: true,
-                      min: 0,
-                      ticks: {
-                        autoSkip: true,
-                        autoSkipPadding: 20,
-                        stepSize: 10,
-                      },
-                      display: true,
-                      title: {
-                        display: true,
-                        text: "Users",
-                      },
-                    },
-                  },
-                  plugins: {
-                    annotation: {
-                      annotations: [],
-                    },
-                    tooltip: {
-                      animation: { duration: 250 },
-                      intersect: false,
-                      mode: "index",
-                      callbacks: {
-                        afterLabel: (context) => {
-                          return (
-                            (context.raw as { topPercentage?: string })
-                              .topPercentage ?? ""
-                          );
-                        },
-                      },
-                    },
-                  },
-                }}
-              />
-              <div class="text-right text-xs text-sub">
-                distribution of time 60 leaderboard results (wpm) <br />
-                {numberOfHistogramRecords(speedHistogramData()?.data)} total
-                results
-              </div>
-            </>
-          )}
-        </AsyncContent>
       </section>
       <section>
         <H2 fa={{ icon: "fa-info-circle" }} text="about" />
@@ -200,9 +57,9 @@ export function AboutPage(): JSXElement {
           and a per-key speed &amp; accuracy breakdown chart.
           <br />
           <br />
-          monkeytype2 is completely ad-free and open-source under GNU GPL-3.0.
-          Test yourself in various modes, track separate scores for each
-          keyboard you own, and pinpoint the exact keys holding you back.
+          monkeytype2 is completely ad-free, requires no account or login, and
+          saves everything locally in your browser (with JSON export anytime on
+          the stats page). Just open it, pick your keyboard, and type.
         </p>
       </section>
       <section>
@@ -259,8 +116,8 @@ export function AboutPage(): JSXElement {
           <dt class="col-1 mr-4">per-keyboard stats</dt>
           <dd class="col-2">
             - separate personal bests, history, and averages tracked for each
-            keyboard setup (brand, model, switches, physical layout, and
-            keymap).
+            keyboard setup (brand, model, switches, physical layout, and keymap)
+            right in your browser.
           </dd>
 
           <dt class="col-1 mr-4">keystroke heatmap</dt>

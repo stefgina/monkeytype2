@@ -34,7 +34,6 @@ import {
   mt2Account,
   reassignSessionKeyboard,
   resetMt2Data,
-  updateAccountProfile,
 } from "../../mt2/store";
 import { navigate } from "../../router/navigate";
 import { showNoticeNotification } from "../../states/notifications";
@@ -113,9 +112,6 @@ export function Mt2AccountDashboard(): JSXElement {
     createSignal<string>("all");
   const [modeFilter, setModeFilter] = createSignal<string>("all");
   const [selectedKey, setSelectedKey] = createSignal<string | null>(null);
-  const [editingProfile, setEditingProfile] = createSignal(false);
-  const [draftName, setDraftName] = createSignal(mt2Account.username);
-  const [draftBio, setDraftBio] = createSignal(mt2Account.bio);
   const [confirmReset, setConfirmReset] = createSignal(false);
   const [historyLimit, setHistoryLimit] = createSignal(15);
 
@@ -221,72 +217,15 @@ export function Mt2AccountDashboard(): JSXElement {
 
   return (
     <div class="flex flex-col gap-8">
-      {/* Profile & Top Overview (native Monkeytype layout) */}
+      {/* Top Overview (local browser stats header) */}
       <div class="grid gap-6 rounded-(--roundness) bg-sub-alt px-6 py-5 lg:grid-cols-[auto_1fr] lg:items-center">
         <div class="flex items-center gap-4 lg:border-r lg:border-bg lg:pr-8">
-          <div class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-bg text-2xl text-main">
-            <Fa icon="fa-user" />
+          <div class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-bg text-2xl text-[#a855f7]">
+            <Fa icon="fa-chart-bar" />
           </div>
           <div class="flex min-w-0 flex-col gap-0.5">
-            <Show
-              when={!editingProfile()}
-              fallback={
-                <form
-                  class="flex flex-col gap-1.5"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    updateAccountProfile(draftName(), draftBio());
-                    setEditingProfile(false);
-                    showNoticeNotification("profile updated", {
-                      durationMs: 1600,
-                    });
-                  }}
-                >
-                  <input
-                    type="text"
-                    value={draftName()}
-                    onInput={(e) => setDraftName(e.currentTarget.value)}
-                    class="rounded bg-bg px-2 py-1 text-sm text-text outline-none focus:ring-1 focus:ring-main"
-                  />
-                  <input
-                    type="text"
-                    value={draftBio()}
-                    onInput={(e) => setDraftBio(e.currentTarget.value)}
-                    class="rounded bg-bg px-2 py-1 text-xs text-sub outline-none focus:ring-1 focus:ring-main"
-                  />
-                  <div class="flex gap-3 text-xs">
-                    <Button
-                      type="submit"
-                      variant="text"
-                      active={true}
-                      class="p-0 text-xs"
-                      text="save"
-                    />
-                    <Button
-                      variant="text"
-                      class="p-0 text-xs"
-                      text="cancel"
-                      onClick={() => setEditingProfile(false)}
-                    />
-                  </div>
-                </form>
-              }
-            >
-              <div class="flex items-center gap-2">
-                <span class="text-2xl text-text">{mt2Account.username}</span>
-                <Button
-                  variant="text"
-                  class="p-1 text-xs"
-                  fa={{ icon: "fa-pen" }}
-                  onClick={() => {
-                    setDraftName(mt2Account.username);
-                    setDraftBio(mt2Account.bio);
-                    setEditingProfile(true);
-                  }}
-                />
-              </div>
-              <span class="text-xs text-sub">{mt2Account.bio}</span>
-            </Show>
+            <span class="text-2xl text-text">stats</span>
+            <span class="text-xs text-sub">saved locally in this browser</span>
           </div>
         </div>
 

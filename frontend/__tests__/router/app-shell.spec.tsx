@@ -330,7 +330,7 @@ describe("app shell routing", () => {
   });
 
   describe("background data", () => {
-    it("shows about straight away while its data loads", async () => {
+    it("shows about straight away without fetching remote monkeytype data", async () => {
       const responses = [
         getContributorsQueryOptions().queryKey,
         getSupportersQueryOptions().queryKey,
@@ -348,10 +348,10 @@ describe("app shell routing", () => {
 
       expect(app.shownPage()).toBe("about");
       expect(responses.map((response) => response.started())).toEqual([
-        true,
-        true,
-        true,
-        true,
+        false,
+        false,
+        false,
+        false,
       ]);
     });
 
@@ -1182,7 +1182,7 @@ describe("app shell routing", () => {
   });
 
   describe("preloading", () => {
-    it("starts about's background fetches when hovering a link to it", async () => {
+    it("does not trigger remote fetches when hovering a link to about", async () => {
       const responses = [
         getContributorsQueryOptions().queryKey,
         getSupportersQueryOptions().queryKey,
@@ -1200,10 +1200,10 @@ describe("app shell routing", () => {
       expect(app.shownPage()).toBe("settings");
       expect(app.url()).toBe("/settings");
       expect(responses.map((response) => response.started())).toEqual([
-        true,
-        true,
-        true,
-        true,
+        false,
+        false,
+        false,
+        false,
       ]);
     });
 
@@ -1241,20 +1241,20 @@ describe("app shell routing", () => {
     it("switches preloading off and on from the debug handle", async () => {
       // the debug handle loads app modules: import it after the harness mocks
       await import("../../src/ts/dev/expose");
-      const contributors = slowResponse(getContributorsQueryOptions().queryKey);
+      const serverConfig = slowResponse(serverConfigurationKey);
       const app = renderApp({
         url: "/settings",
-        queryResponses: [contributors.response],
+        queryResponses: [serverConfig.response],
       });
       await app.settle();
 
       window.__mt.setPreloading(false);
-      await app.hover({ to: "/about" });
-      expect(contributors.started()).toBe(false);
+      await app.hover({ to: "/login" });
+      expect(serverConfig.started()).toBe(false);
 
       window.__mt.setPreloading(true);
-      await app.hover({ to: "/about" });
-      expect(contributors.started()).toBe(true);
+      await app.hover({ to: "/login" });
+      expect(serverConfig.started()).toBe(true);
     });
 
     it.each([

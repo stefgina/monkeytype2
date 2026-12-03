@@ -39,6 +39,15 @@ setRouter(router);
 let isInitialLoad = true;
 let prevPage: PageName = "loading";
 
+const DISABLED_PAGES = new Set<PageName>([
+  "login",
+  "leaderboards",
+  "friends",
+  "profile",
+  "profileSearch",
+  "accountSettings",
+]);
+
 router.subscribe("onResolved", () => {
   updateOpenGraphUrl();
 
@@ -48,6 +57,11 @@ router.subscribe("onResolved", () => {
   }
 
   const page = getRoutePage();
+  if (DISABLED_PAGES.has(page)) {
+    void router.navigate({ to: "/", replace: true });
+    return;
+  }
+
   if (page === prevPage) return;
   prevPage = page;
 
@@ -64,6 +78,8 @@ createRoot(() =>
 function updatePageTitle(page: PageName): void {
   if (page === "test") {
     updateTitle();
+  } else if (page === "account") {
+    updateTitle("Stats | monkeytype2");
   } else {
     updateTitle(`${capitalizeFirstLetterOfEachWord(page)} | monkeytype2`);
   }
