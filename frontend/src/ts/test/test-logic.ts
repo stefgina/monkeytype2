@@ -1,4 +1,5 @@
 import { getLocalPB } from "../queries/user";
+import { recordCompletedTest } from "../mt2/store";
 import {
   getRememberLazyMode,
   setRememberLazyMode,
@@ -848,6 +849,17 @@ function onResult({
   TodayTracker.addSeconds(
     completedEvent.testDuration - completedEvent.afkDuration,
   );
+
+  // Record granular per-letter, per-hand, and per-keyboard analytics in monkeytype2 local account
+  if (
+    !malformed &&
+    !bailedOut &&
+    check !== "failed" &&
+    check !== "afk" &&
+    ce.charStats[0] > 0
+  ) {
+    recordCompletedTest(ce, eventLog);
+  }
 
   const uid = getUserId();
   if (uid !== null) {

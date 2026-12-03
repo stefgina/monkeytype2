@@ -20,6 +20,7 @@ import { adSlotClass, adSlotRef } from "../../../common/Advertisement";
 import { Button } from "../../../common/Button";
 import { Fa } from "../../../common/Fa";
 import { UserFlags } from "../../../common/UserFlags";
+import { PostTestAnalyticsPanel } from "../../../mt2/PostTestAnalyticsPanel";
 import { ResultButtons } from "./ResultButtons";
 import { ResultChart } from "./ResultChart";
 import { ResultMainStats } from "./ResultMainStats";
@@ -107,6 +108,10 @@ export function TestResult(props: {
             ></div>
             <ResultButtons glarses={getGlarsesMode()} />
 
+            <Show when={!getGlarsesMode()}>
+              <PostTestAnalyticsPanel eventLog={test().eventLog} />
+            </Show>
+
             <Watermark />
           </div>
         )}
@@ -119,11 +124,11 @@ export function TestResult(props: {
 function LoginPrompt(): JSXElement {
   return (
     <Show when={!isAuthenticated() && !getIsScreenshotting()}>
-      <div class="mb-4 text-center text-sub">
-        <Link to="/login" tabIndex={-1}>
-          Sign in
-        </Link>{" "}
-        to save your result
+      <div class="mb-4 text-center text-xs text-sub">
+        Saved locally to your{" "}
+        <Link to="/account" tabIndex={-1} class="text-main underline">
+          account &amp; keyboard stats
+        </Link>
       </div>
     </Show>
   );
@@ -172,7 +177,7 @@ function Watermark(): JSXElement {
             </Show>
             <span>{date}</span>
             <span>|</span>
-            <span>monkeytype.com</span>
+            <span>monkeytype2</span>
           </div>
         );
       }}
