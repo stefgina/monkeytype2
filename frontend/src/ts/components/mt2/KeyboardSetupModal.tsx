@@ -25,6 +25,7 @@ import {
   MAX_KEYBOARD_NAME_LENGTH,
   SWITCH_COLORS,
   SWITCH_OPTIONS,
+  type SwitchCategory,
 } from "../../mt2/keyboard-db";
 import { MT2_LAYOUT_LIST } from "../../mt2/layouts";
 import { keyboardModalMode, setKeyboardModalMode } from "../../mt2/modal-state";
@@ -42,65 +43,63 @@ import { AnimatedModal } from "../common/AnimatedModal";
 import { Button } from "../common/Button";
 import { Fa } from "../common/Fa";
 
+const SORTED_BRANDS: readonly string[] = [
+  ...KEYBOARD_BRANDS.filter((b) => b !== "Custom").sort((a, b) =>
+    a.localeCompare(b),
+  ),
+  "Custom",
+];
+
+const SWITCH_CATEGORY_GROUPS: readonly {
+  id: SwitchCategory;
+  label: string;
+}[] = [
+  { id: "linear", label: "Linear" },
+  { id: "tactile", label: "Tactile" },
+  { id: "clicky", label: "Clicky" },
+  { id: "low-profile", label: "Low-Profile & Laptop" },
+  { id: "magnetic", label: "Magnetic / Hall Effect" },
+];
+
 export function KeyboardSetupModal(): JSXElement {
   const [selectedIndex, setSelectedIndex] = createSignal(0);
   const [editingId, setEditingId] = createSignal<string | null>(null);
 
   const [brand, setBrand] = createSignal("Kinesis");
-  const [name, setName] = createSignal("");
+  const [name, setName] = createSignal("Advantage 360");
   const [formFactor, setFormFactor] =
-    createSignal<KeyboardFormFactor>("staggered");
+    createSignal<KeyboardFormFactor>("split_columnar");
   const [switchId, setSwitchId] = createSignal("gateron_brown");
   const [switchName, setSwitchName] = createSignal("Gateron Brown");
   const [switchColor, setSwitchColor] = createSignal("#996642");
   const [layout, setLayout] = createSignal<Mt2LayoutId>("qwerty");
-  const [presetQuery, setPresetQuery] = createSignal("");
-  const [switchQuery, setSwitchQuery] = createSignal("");
+
+  const [isCustomBrand, setIsCustomBrand] = createSignal(false);
+  const [isCustomModel, setIsCustomModel] = createSignal(false);
+  const [isCustomSwitch, setIsCustomSwitch] = createSignal(false);
 
   let containerRef: HTMLDivElement | undefined;
-  let nameInputRef: HTMLInputElement | undefined;
+  let brandInputRef: HTMLInputElement | undefined;
+  let modelInputRef: HTMLInputElement | undefined;
+  let switchInputRef: HTMLInputElement | undefined;
 
-  const filteredPresets = createMemo(() => {
-    const q = presetQuery().trim().toLowerCase();
-    if (!q) return KEYBOARD_PRESETS;
-    return KEYBOARD_PRESETS.filter(
-      (p) =>
-        p.brand.toLowerCase().includes(q) ||
-        p.displayName.toLowerCase().includes(q) ||
-        p.model.toLowerCase().includes(q) ||
-        getFormFactorInfo(p.formFactor).shortLabel.includes(q),
-    );
-  });
-
-  const filteredSwitches = createMemo(() => {
-    const q = switchQuery().trim().toLowerCase();
-    if (!q) return SWITCH_OPTIONS;
-    return SWITCH_OPTIONS.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        s.category.toLowerCase().includes(q),
-    );
-  });
-
-  const modelsForBrand = createMemo(() => {
+  const modelsForBrand = createMemo<readonly KeyboardPreset[]>(() => {
     const b = brand().trim().toLowerCase();
-    const list = b
-      ? KEYBOARD_PRESETS.filter((p) => p.brand.toLowerCase() === b)
-      : KEYBOARD_PRESETS;
-    return list.length > 0 ? list : KEYBOARD_PRESETS;
+    return KEYBOARD_PRESETS.filter((p) => p.brand.toLowerCase() === b);
   });
 
   const resetForm = (): void => {
     setEditingId(null);
-    setBrand("Custom");
-    setName("");
-    setFormFactor("staggered");
+    setBrand("Kinesis");
+    setName("Advantage 360");
+    setFormFactor("split_columnar");
     setSwitchId("gateron_brown");
     setSwitchName("Gateron Brown");
     setSwitchColor("#996642");
     setLayout("qwerty");
-    setPresetQuery("");
-    setSwitchQuery("");
+    setIsCustomBrand(false);
+    setIsCustomModel(false);
+    setIsCustomSwitch(false);
   };
 
   const openEditForm = (kb: KeyboardSetup): void => {
@@ -112,20 +111,21 @@ export function KeyboardSetupModal(): JSXElement {
     setSwitchName(kb.switchName);
     setSwitchColor(kb.switchColor);
     setLayout(kb.defaultLayout);
-    setSwitchQuery("");
-    setKeyboardModalMode("add");
-    queueMicrotask(() => nameInputRef?.focus());
-  };
 
-  const applyPreset = (preset: KeyboardPreset): void => {
-    const sw = getSwitchById(preset.defaultSwitchId);
-    setBrand(preset.brand);
-    setName(preset.displayName);
-    setFormFactor(preset.formFactor);
-    setSwitchId(sw.id);
-    setSwitchName(sw.name);
-    setSwitchColor(sw.color);
-    setLayout(preset.defaultLayout);
+    const knownBrand = SORTED_BRANDS.some(
+      (b) => b.toLowerCase() === kb.brand.toLowerCase(),
+    );
+    const knownModel = KEYBOARD_PRESETS.some(
+      (p) =>
+        p.brand.toLowerCase() === kb.brand.toLowerCase() &&
+        p.displayName.toLowerCase() === kb.name.toLowerCase(),
+    );
+    const knownSwitch = SWITCH_OPTIONS.some((s) => s.id === kb.switchId);
+
+    setIsCustomBrand(!knownBrand);
+    setIsCustomModel(!knownModel);
+    setIsCustomSwitch(!knownSwitch);
+    setKeyboardModalMode("add");
   };
 
   createEffect(() => {
@@ -137,8 +137,6 @@ export function KeyboardSetupModal(): JSXElement {
       );
       setSelectedIndex(idx >= 0 ? idx : 0);
       queueMicrotask(() => containerRef?.focus({ preventScroll: true }));
-    } else {
-      queueMicrotask(() => nameInputRef?.focus());
     }
   });
 
@@ -173,6 +171,74 @@ export function KeyboardSetupModal(): JSXElement {
       syncKeymapLayout(patch.defaultLayout);
     }
   };
+
+  const handleBrandSelect = (nextBrand: string): void => {
+    setBrand(nextBrand);
+    const first = KEYBOARD_PRESETS.find(
+      (p) => p.brand.toLowerCase() === nextBrand.toLowerCase(),
+    );
+    if (first !== undefined) {
+      setIsCustomModel(false);
+      setName(first.displayName);
+      setFormFactor(first.formFactor);
+      if (editingId() === null) {
+        const sw = getSwitchById(first.defaultSwitchId);
+        setSwitchId(sw.id);
+        setSwitchName(sw.name);
+        setSwitchColor(sw.color);
+        setIsCustomSwitch(false);
+        setLayout(first.defaultLayout);
+      } else {
+        autoSaveIfEditing({
+          brand: nextBrand,
+          name: first.displayName,
+          formFactor: first.formFactor,
+        });
+      }
+    } else {
+      setIsCustomModel(true);
+      autoSaveIfEditing({ brand: nextBrand });
+    }
+  };
+
+  const handleModelSelect = (presetId: string): void => {
+    const preset = KEYBOARD_PRESETS.find((p) => p.id === presetId);
+    if (preset === undefined) return;
+    setName(preset.displayName);
+    setFormFactor(preset.formFactor);
+    if (editingId() === null) {
+      const sw = getSwitchById(preset.defaultSwitchId);
+      setSwitchId(sw.id);
+      setSwitchName(sw.name);
+      setSwitchColor(sw.color);
+      setIsCustomSwitch(false);
+      setLayout(preset.defaultLayout);
+    } else {
+      autoSaveIfEditing({
+        name: preset.displayName,
+        formFactor: preset.formFactor,
+      });
+    }
+  };
+
+  const handleSwitchSelect = (nextSwitchId: string): void => {
+    const sw = getSwitchById(nextSwitchId);
+    setSwitchId(sw.id);
+    setSwitchName(sw.name);
+    setSwitchColor(sw.color);
+    autoSaveIfEditing({
+      switchId: sw.id,
+      switchName: sw.name,
+      switchColor: sw.color,
+    });
+  };
+
+  const selectedModelPresetId = createMemo(() => {
+    const match = modelsForBrand().find(
+      (p) => p.displayName.toLowerCase() === name().trim().toLowerCase(),
+    );
+    return match?.id ?? modelsForBrand()[0]?.id ?? "";
+  });
 
   const handleSelectKeyboard = (id: string): void => {
     setActiveKeyboard(id);
@@ -229,7 +295,6 @@ export function KeyboardSetupModal(): JSXElement {
         e.preventDefault();
         resetForm();
         setKeyboardModalMode("list");
-        containerRef?.focus({ preventScroll: true });
       }
       return;
     }
@@ -260,8 +325,13 @@ export function KeyboardSetupModal(): JSXElement {
     }
   };
 
+  const selectClass =
+    "w-full cursor-pointer rounded-(--roundness) bg-sub-alt px-3 py-2 text-sm text-text outline-none focus:ring-1 focus:ring-main";
+  const inputClass =
+    "w-full rounded-(--roundness) bg-sub-alt px-3 py-2 text-sm text-text outline-none focus:ring-1 focus:ring-main";
+
   return (
-    <AnimatedModal id="KeyboardSetup" modalClass="max-w-xl">
+    <AnimatedModal id="KeyboardSetup" modalClass="max-w-lg">
       <div
         ref={(el) => (containerRef = el)}
         tabIndex={-1}
@@ -439,100 +509,144 @@ export function KeyboardSetupModal(): JSXElement {
               </div>
             </div>
 
-            {/* Quick presets from full catalog (when creating a new keyboard) */}
-            <Show when={editingId() === null}>
-              <div class="flex flex-col gap-2">
-                <div class="flex items-center justify-between text-xs text-sub">
-                  <span>presets ({filteredPresets().length})</span>
-                  <input
-                    type="text"
-                    value={presetQuery()}
-                    onInput={(e) => setPresetQuery(e.currentTarget.value)}
-                    placeholder="search brand or model..."
-                    class="w-44 rounded bg-sub-alt px-2 py-0.5 text-xs text-text outline-none focus:ring-1 focus:ring-main"
+            {/* Brand & Model dropdowns with discrete edit toggle */}
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div class="flex flex-col gap-1 text-xs text-sub">
+                <div class="flex items-center justify-between">
+                  <span>brand</span>
+                  <Button
+                    variant="text"
+                    class="p-0.5 text-[0.65rem]"
+                    fa={{ icon: isCustomBrand() ? "fa-list" : "fa-pen" }}
+                    balloon={{
+                      text: isCustomBrand()
+                        ? "Pick from brand list"
+                        : "Type custom brand",
+                      position: "up",
+                    }}
+                    onClick={() => {
+                      const next = !isCustomBrand();
+                      setIsCustomBrand(next);
+                      if (next) {
+                        queueMicrotask(() => brandInputRef?.focus());
+                      } else if (
+                        !SORTED_BRANDS.some(
+                          (b) => b.toLowerCase() === brand().toLowerCase(),
+                        )
+                      ) {
+                        handleBrandSelect(SORTED_BRANDS[0] ?? "Kinesis");
+                      }
+                    }}
                   />
                 </div>
-                <div class="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-(--roundness) bg-sub-alt/40 p-2">
-                  <For each={filteredPresets()}>
-                    {(preset) => {
-                      const sw = getSwitchById(preset.defaultSwitchId);
-                      return (
-                        <Button
-                          variant="button"
-                          class="gap-1.5 px-2.5 py-1 text-xs"
-                          onClick={() => applyPreset(preset)}
-                        >
-                          <span
-                            class="h-2 w-2 shrink-0 rounded-full border border-bg/40"
-                            style={{ "background-color": sw.color }}
-                          ></span>
-                          <span>
-                            {preset.brand} → {preset.displayName}
-                          </span>
-                        </Button>
-                      );
-                    }}
-                  </For>
-                </div>
-              </div>
-            </Show>
-
-            {/* Brand & Model (searchable list + free custom typing) */}
-            <div class="grid gap-3 sm:grid-cols-2">
-              <label class="flex flex-col gap-1 text-xs text-sub">
-                <span>brand</span>
-                <input
-                  type="text"
-                  list="mt2-brand-list"
-                  maxLength={20}
-                  value={brand()}
-                  onInput={(e) => {
-                    const val = e.currentTarget.value;
-                    setBrand(val);
-                    autoSaveIfEditing({ brand: val });
-                  }}
-                  placeholder="pick or type brand..."
-                  class="rounded-(--roundness) bg-sub-alt px-3 py-2 text-sm text-text outline-none focus:ring-1 focus:ring-main"
-                />
-                <datalist id="mt2-brand-list">
-                  <For each={KEYBOARD_BRANDS}>
-                    {(b) => <option value={b}></option>}
-                  </For>
-                </datalist>
-              </label>
-
-              <label class="flex flex-col gap-1 text-xs text-sub">
-                <span class="flex items-center justify-between">
-                  <span>model</span>
-                  <span>
-                    {name().length}/{MAX_KEYBOARD_NAME_LENGTH}
-                  </span>
-                </span>
-                <input
-                  ref={(el) => (nameInputRef = el)}
-                  type="text"
-                  list="mt2-model-list"
-                  maxLength={MAX_KEYBOARD_NAME_LENGTH}
-                  value={name()}
-                  onInput={(e) => {
-                    const val = e.currentTarget.value.slice(
-                      0,
-                      MAX_KEYBOARD_NAME_LENGTH,
-                    );
-                    setName(val);
-                    if (val.trim().length > 0) {
-                      autoSaveIfEditing({ name: val });
+                <Show
+                  when={!isCustomBrand()}
+                  fallback={
+                    <input
+                      ref={(el) => (brandInputRef = el)}
+                      type="text"
+                      maxLength={20}
+                      value={brand()}
+                      onInput={(e) => {
+                        const val = e.currentTarget.value;
+                        setBrand(val);
+                        autoSaveIfEditing({ brand: val });
+                      }}
+                      placeholder="type brand..."
+                      class={inputClass}
+                    />
+                  }
+                >
+                  <select
+                    aria-label="Keyboard brand"
+                    value={
+                      SORTED_BRANDS.find(
+                        (b) => b.toLowerCase() === brand().toLowerCase(),
+                      ) ?? "Custom"
                     }
-                  }}
-                  placeholder="pick or type model..."
-                  class="rounded-(--roundness) bg-sub-alt px-3 py-2 text-sm text-text outline-none focus:ring-1 focus:ring-main"
-                />
-                <datalist id="mt2-model-list">
-                  <For each={modelsForBrand()}>
-                    {(p) => <option value={p.displayName}></option>}
-                  </For>
-                </datalist>
-              </label>
+                    onChange={(e) => handleBrandSelect(e.currentTarget.value)}
+                    class={selectClass}
+                  >
+                    <For each={SORTED_BRANDS}>
+                      {(b) => <option value={b}>{b}</option>}
+                    </For>
+                  </select>
+                </Show>
+              </div>
+
+              <div class="flex flex-col gap-1 text-xs text-sub">
+                <div class="flex items-center justify-between">
+                  <span>model</span>
+                  <div class="flex items-center gap-1.5">
+                    <Show when={isCustomModel()}>
+                      <span class="text-[0.65rem]">
+                        {name().length}/{MAX_KEYBOARD_NAME_LENGTH}
+                      </span>
+                    </Show>
+                    <Show when={modelsForBrand().length > 0}>
+                      <Button
+                        variant="text"
+                        class="p-0.5 text-[0.65rem]"
+                        fa={{ icon: isCustomModel() ? "fa-list" : "fa-pen" }}
+                        balloon={{
+                          text: isCustomModel()
+                            ? "Pick from model list"
+                            : "Type custom model",
+                          position: "up",
+                        }}
+                        onClick={() => {
+                          const next = !isCustomModel();
+                          setIsCustomModel(next);
+                          if (next) {
+                            queueMicrotask(() => modelInputRef?.focus());
+                          } else {
+                            const first = modelsForBrand()[0];
+                            if (first !== undefined) {
+                              handleModelSelect(first.id);
+                            }
+                          }
+                        }}
+                      />
+                    </Show>
+                  </div>
+                </div>
+                <Show
+                  when={!isCustomModel() && modelsForBrand().length > 0}
+                  fallback={
+                    <input
+                      ref={(el) => (modelInputRef = el)}
+                      type="text"
+                      maxLength={MAX_KEYBOARD_NAME_LENGTH}
+                      value={name()}
+                      onInput={(e) => {
+                        const val = e.currentTarget.value.slice(
+                          0,
+                          MAX_KEYBOARD_NAME_LENGTH,
+                        );
+                        setName(val);
+                        if (val.trim().length > 0) {
+                          autoSaveIfEditing({ name: val });
+                        }
+                      }}
+                      placeholder="type model..."
+                      class={inputClass}
+                    />
+                  }
+                >
+                  <select
+                    aria-label="Keyboard model"
+                    value={selectedModelPresetId()}
+                    onChange={(e) => handleModelSelect(e.currentTarget.value)}
+                    class={selectClass}
+                  >
+                    <For each={modelsForBrand()}>
+                      {(preset) => (
+                        <option value={preset.id}>{preset.displayName}</option>
+                      )}
+                    </For>
+                  </select>
+                </Show>
+              </div>
             </div>
 
             {/* Category */}
@@ -577,94 +691,127 @@ export function KeyboardSetupModal(): JSXElement {
               </div>
             </div>
 
-            {/* Switches (full catalog + discreet custom switch name & color) */}
-            <div class="flex flex-col gap-2">
-              <div class="flex items-center justify-between gap-2 text-xs text-sub">
-                <span>switches ({filteredSwitches().length})</span>
-                <input
-                  type="text"
-                  value={switchQuery()}
-                  onInput={(e) => setSwitchQuery(e.currentTarget.value)}
-                  placeholder="filter switches..."
-                  class="w-36 rounded bg-sub-alt px-2 py-0.5 text-xs text-text outline-none focus:ring-1 focus:ring-main"
-                />
-              </div>
-
-              <div class="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-(--roundness) bg-sub-alt/40 p-2">
-                <For each={filteredSwitches()}>
-                  {(sw) => (
-                    <Button
-                      variant="button"
-                      active={switchId() === sw.id}
-                      class="gap-1.5 px-2.5 py-1 text-xs"
-                      onClick={() => {
-                        setSwitchId(sw.id);
-                        setSwitchName(sw.name);
-                        setSwitchColor(sw.color);
-                        autoSaveIfEditing({
-                          switchId: sw.id,
-                          switchName: sw.name,
-                          switchColor: sw.color,
-                        });
-                      }}
-                    >
-                      <span
-                        class="h-2.5 w-2.5 shrink-0 rounded-full border border-bg/40"
-                        style={{ "background-color": sw.color }}
-                      ></span>
-                      <span>{sw.name}</span>
-                    </Button>
-                  )}
-                </For>
-              </div>
-
-              {/* Discreet custom switch name + swatch color row */}
-              <div class="flex flex-wrap items-center gap-2 rounded-(--roundness) bg-sub-alt/60 px-2.5 py-1.5">
-                <span
-                  class="h-3 w-3 shrink-0 rounded-full border border-bg/40"
-                  style={{ "background-color": switchColor() }}
-                ></span>
-                <input
-                  type="text"
-                  maxLength={28}
-                  value={switchName()}
-                  onInput={(e) => {
-                    const val = e.currentTarget.value;
-                    setSwitchId("custom");
-                    setSwitchName(val);
-                    if (val.trim().length > 0) {
-                      autoSaveIfEditing({
-                        switchId: "custom",
-                        switchName: val,
-                        switchColor: switchColor(),
-                      });
+            {/* Switches dropdown (grouped + color dot) with discrete edit toggle */}
+            <div class="flex flex-col gap-1.5 text-xs text-sub">
+              <div class="flex items-center justify-between">
+                <span>switches</span>
+                <Button
+                  variant="text"
+                  class="p-0.5 text-[0.65rem]"
+                  fa={{ icon: isCustomSwitch() ? "fa-list" : "fa-pen" }}
+                  balloon={{
+                    text: isCustomSwitch()
+                      ? "Pick from switch list"
+                      : "Type custom switch",
+                    position: "up",
+                  }}
+                  onClick={() => {
+                    const next = !isCustomSwitch();
+                    setIsCustomSwitch(next);
+                    if (next) {
+                      queueMicrotask(() => switchInputRef?.focus());
+                    } else if (
+                      !SWITCH_OPTIONS.some((s) => s.id === switchId())
+                    ) {
+                      handleSwitchSelect("gateron_brown");
                     }
                   }}
-                  placeholder="or type custom switch..."
-                  class="min-w-[140px] flex-1 bg-transparent text-xs text-text outline-none placeholder:text-sub/70"
                 />
-                <div class="flex items-center gap-1">
-                  <For each={SWITCH_COLORS}>
-                    {(hex) => (
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`Switch color ${hex}`}
-                        onClick={() => {
-                          setSwitchColor(hex);
-                          autoSaveIfEditing({ switchColor: hex });
-                        }}
-                        class={cn(
-                          "h-3 w-3 cursor-pointer rounded-full border border-bg/40 transition-transform hover:scale-125",
-                          switchColor() === hex &&
-                            "ring-1 ring-main ring-offset-1 ring-offset-bg",
-                        )}
-                        style={{ "background-color": hex }}
-                      ></div>
-                    )}
-                  </For>
-                </div>
               </div>
+
+              <Show
+                when={!isCustomSwitch()}
+                fallback={
+                  <div class="flex flex-col gap-2">
+                    <div class="flex items-center gap-2 rounded-(--roundness) bg-sub-alt px-3 py-2">
+                      <span
+                        class="h-3 w-3 shrink-0 rounded-full border border-bg/40"
+                        style={{ "background-color": switchColor() }}
+                      ></span>
+                      <input
+                        ref={(el) => (switchInputRef = el)}
+                        type="text"
+                        maxLength={28}
+                        value={switchName()}
+                        onInput={(e) => {
+                          const val = e.currentTarget.value;
+                          setSwitchId("custom");
+                          setSwitchName(val);
+                          if (val.trim().length > 0) {
+                            autoSaveIfEditing({
+                              switchId: "custom",
+                              switchName: val,
+                              switchColor: switchColor(),
+                            });
+                          }
+                        }}
+                        placeholder="type switch name..."
+                        class="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-sub/70"
+                      />
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 px-0.5">
+                      <span class="text-[0.7rem] text-sub">color</span>
+                      <For each={SWITCH_COLORS}>
+                        {(hex) => (
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Switch color ${hex}`}
+                            onClick={() => {
+                              setSwitchColor(hex);
+                              autoSaveIfEditing({ switchColor: hex });
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setSwitchColor(hex);
+                                autoSaveIfEditing({ switchColor: hex });
+                              }
+                            }}
+                            class={cn(
+                              "h-3.5 w-3.5 cursor-pointer rounded-full border border-bg/40 transition-transform hover:scale-125",
+                              switchColor() === hex &&
+                                "ring-1 ring-main ring-offset-1 ring-offset-bg",
+                            )}
+                            style={{ "background-color": hex }}
+                          ></div>
+                        )}
+                      </For>
+                    </div>
+                  </div>
+                }
+              >
+                <div class="flex items-center gap-2.5 rounded-(--roundness) bg-sub-alt px-3 py-2">
+                  <span
+                    class="h-3 w-3 shrink-0 rounded-full border border-bg/40"
+                    style={{ "background-color": switchColor() }}
+                  ></span>
+                  <select
+                    aria-label="Keyboard switch"
+                    value={
+                      SWITCH_OPTIONS.some((s) => s.id === switchId())
+                        ? switchId()
+                        : "gateron_brown"
+                    }
+                    onChange={(e) => handleSwitchSelect(e.currentTarget.value)}
+                    class="w-full cursor-pointer bg-sub-alt text-sm text-text outline-none"
+                  >
+                    <For each={SWITCH_CATEGORY_GROUPS}>
+                      {(group) => (
+                        <optgroup label={group.label}>
+                          <For
+                            each={SWITCH_OPTIONS.filter(
+                              (s) => s.category === group.id,
+                            )}
+                          >
+                            {(sw) => <option value={sw.id}>{sw.name}</option>}
+                          </For>
+                        </optgroup>
+                      )}
+                    </For>
+                  </select>
+                </div>
+              </Show>
             </div>
 
             <Show when={editingId() === null}>
