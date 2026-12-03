@@ -9,10 +9,6 @@ import {
 import { usePendingConnectionsQuery } from "../../../collections/connections";
 import { createEffectOn } from "../../../hooks/effects";
 import { useRefWithUtils } from "../../../hooks/useRefWithUtils";
-import {
-  isStatsDiscovered,
-  markStatsDiscovered,
-} from "../../../mt2/stats-discovery";
 import { mt2Account, getActiveKeyboard } from "../../../mt2/store";
 import { getUserData } from "../../../queries/user";
 import {
@@ -112,9 +108,8 @@ export function Nav(): JSXElement {
           dataset={{
             "data-nav-item": "stats",
           }}
-          onClick={() => markStatsDiscovered()}
         />
-        <Show when={!isStatsDiscovered() && !isFocusMode()}>
+        <Show when={!isFocusMode()}>
           <Mt2Sparkles idPrefix="stats" variant="icon" />
         </Show>
       </div>

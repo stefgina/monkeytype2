@@ -8,7 +8,6 @@ import { getConfig } from "../../../config/store";
 import { createEffectOn } from "../../../hooks/effects";
 import { useRefWithUtils } from "../../../hooks/useRefWithUtils";
 import { openKeyboardSetupModal } from "../../../mt2/modal-state";
-import { isKeyboardDiscovered } from "../../../mt2/stats-discovery";
 import { getActiveKeyboard } from "../../../mt2/store";
 import { showModal } from "../../../states/modals";
 import { isFocusMode } from "../../../states/test";
@@ -62,11 +61,7 @@ export function TestConfig(): JSXElement {
             </span>
             <span>{getActiveKeyboard().name}</span>
           </Button>
-          <Show
-            when={
-              !isKeyboardDiscovered() && !isFocusMode() && !isTestFinished()
-            }
-          >
+          <Show when={!isFocusMode() && !isTestFinished()}>
             <Mt2Sparkles idPrefix="kbd-mobile" variant="pill" />
           </Show>
         </div>
@@ -130,9 +125,7 @@ function PuncAndNum(): JSXElement {
           </span>
           <span>{getActiveKeyboard().name}</span>
         </Button>
-        <Show
-          when={!isKeyboardDiscovered() && !isFocusMode() && !isTestFinished()}
-        >
+        <Show when={!isFocusMode() && !isTestFinished()}>
           <Mt2Sparkles idPrefix="kbd" variant="pill" />
         </Show>
       </div>

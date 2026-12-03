@@ -21,7 +21,11 @@ export function Mt2Sparkles(props: Props): JSXElement {
         aria-hidden="true"
         class={`pointer-events-none absolute z-10 flex h-3.5 w-3.5 items-center justify-center ${primaryPos()}`}
       >
-        <svg viewBox="0 0 24 24" class="mt2-sprite-primary h-3 w-3" fill="none">
+        <svg
+          viewBox="0 0 24 24"
+          class="mt2-sprite-primary h-2.5 w-2.5"
+          fill="none"
+        >
           <defs>
             <linearGradient id={gradId()} x1="0%" y1="100%" x2="100%" y2="0%">
               <stop offset="0%" style={{ "stop-color": "#7c3aed" }}></stop>
@@ -41,7 +45,7 @@ export function Mt2Sparkles(props: Props): JSXElement {
       >
         <svg
           viewBox="0 0 24 24"
-          class="mt2-sprite-secondary h-2 w-2"
+          class="mt2-sprite-secondary h-1.5 w-1.5"
           fill="#c084fc"
         >
           <path d="M12 1.5L14.6 9.4L22.5 12L14.6 14.6L12 22.5L9.4 14.6L1.5 12L9.4 9.4L12 1.5Z"></path>
