@@ -54,7 +54,7 @@ export function TestConfig(): JSXElement {
           variant="button"
           onClick={() => openKeyboardSetupModal("list")}
         >
-          <span style={{ color: getActiveKeyboard().switchColor }}>
+          <span class="text-[#a855f7]">
             <Fa icon="fa-keyboard" />
           </span>
           <span>{getActiveKeyboard().name}</span>
@@ -114,7 +114,7 @@ function PuncAndNum(): JSXElement {
             openKeyboardSetupModal("list");
           }}
         >
-          <span style={{ color: getActiveKeyboard().switchColor }}>
+          <span class="text-[#a855f7]">
             <Fa icon="fa-keyboard" fixedWidth />
           </span>
           <span>{getActiveKeyboard().name}</span>
