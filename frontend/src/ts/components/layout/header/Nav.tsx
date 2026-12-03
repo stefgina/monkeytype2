@@ -110,7 +110,7 @@ export function Nav(): JSXElement {
           }}
         />
         <Show when={!isFocusMode()}>
-          <Mt2Sparkles idPrefix="stats" variant="icon" />
+          <Mt2Sparkles />
         </Show>
       </div>
       <Button

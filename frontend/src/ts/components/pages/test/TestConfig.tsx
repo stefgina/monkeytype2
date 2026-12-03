@@ -18,7 +18,6 @@ import { cn } from "../../../utils/cn";
 import { Anime } from "../../common/anime";
 import { Button } from "../../common/Button";
 import { Fa } from "../../common/Fa";
-import { Mt2Sparkles } from "../../mt2/Mt2Sparkles";
 
 const variables = cn(
   "[--card-gap:0.25em] [--font-size:0.5em] [--horizontal-padding:0.4em] [--vertical-padding:0.5rem]",
@@ -50,21 +49,16 @@ export function TestConfig(): JSXElement {
         <Mode2 />
       </div>
       <div class="mx-auto flex items-center justify-center gap-2 md:hidden">
-        <div class="relative inline-flex">
-          <Button
-            class="flex place-self-center px-4 py-2"
-            variant="button"
-            onClick={() => openKeyboardSetupModal("list")}
-          >
-            <span style={{ color: getActiveKeyboard().switchColor }}>
-              <Fa icon="fa-keyboard" />
-            </span>
-            <span>{getActiveKeyboard().name}</span>
-          </Button>
-          <Show when={!isFocusMode() && !isTestFinished()}>
-            <Mt2Sparkles idPrefix="kbd-mobile" variant="pill" />
-          </Show>
-        </div>
+        <Button
+          class="flex place-self-center px-4 py-2"
+          variant="button"
+          onClick={() => openKeyboardSetupModal("list")}
+        >
+          <span style={{ color: getActiveKeyboard().switchColor }}>
+            <Fa icon="fa-keyboard" />
+          </span>
+          <span>{getActiveKeyboard().name}</span>
+        </Button>
         <Button
           class="flex place-self-center px-4 py-2"
           variant="button"
@@ -110,7 +104,7 @@ function PuncAndNum(): JSXElement {
 
   return (
     <div class="mr-(--card-gap) flex w-max items-center gap-(--card-gap) place-self-end">
-      <div class={cn(cardClass, "relative overflow-visible")}>
+      <div class={cardClass}>
         <Button
           variant="text"
           class={cn(buttonClass, "whitespace-nowrap")}
@@ -125,9 +119,6 @@ function PuncAndNum(): JSXElement {
           </span>
           <span>{getActiveKeyboard().name}</span>
         </Button>
-        <Show when={!isFocusMode() && !isTestFinished()}>
-          <Mt2Sparkles idPrefix="kbd" variant="pill" />
-        </Show>
       </div>
       <Anime
         class="w-max"
