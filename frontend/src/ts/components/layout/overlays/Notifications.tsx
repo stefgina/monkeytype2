@@ -52,6 +52,19 @@ function NotificationItem(props: { notification: Notification }): JSXElement {
   const config = (): (typeof levelConfig)[keyof typeof levelConfig] =>
     levelConfig[props.notification.level] ?? levelConfig.notice;
 
+  const colors = () =>
+    props.notification.accent === "purple"
+      ? {
+          border: "rgba(168, 85, 247, 0.9)",
+          bg: "rgba(88, 28, 135, 0.9)",
+          bgHover: "rgba(88, 28, 135, 0.55)",
+        }
+      : {
+          border: config().border,
+          bg: config().bg,
+          bgHover: config().bgHover,
+        };
+
   const iconProps = (): FaProps =>
     props.notification.customIcon !== undefined
       ? ({
@@ -83,9 +96,9 @@ function NotificationItem(props: { notification: Notification }): JSXElement {
           props.notification.important && "important",
         )}
         style={{
-          "--notif-border": config().border,
-          "--notif-bg": config().bg,
-          "--notif-bg-hover": config().bgHover,
+          "--notif-border": colors().border,
+          "--notif-bg": colors().bg,
+          "--notif-bg-hover": colors().bgHover,
         }}
       >
         <div

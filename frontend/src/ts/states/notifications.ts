@@ -9,6 +9,7 @@ export type Notification = {
   id: number;
   message: string;
   level: NotificationLevel;
+  accent?: "purple";
   important: boolean;
   durationMs: number;
   useInnerHtml: boolean;
@@ -98,6 +99,7 @@ export function getNotificationHistory(): NotificationHistoryEntry[] {
 export type AddNotificationOptions = Partial<
   Pick<
     Notification,
+    | "accent"
     | "important"
     | "durationMs"
     | "customTitle"
@@ -158,6 +160,7 @@ export function addNotificationWithLevel(
   const notifId = addNotificationToStore({
     message,
     level,
+    accent: options.accent,
     important: options.important ?? false,
     durationMs,
     useInnerHtml: options.useInnerHtml ?? false,

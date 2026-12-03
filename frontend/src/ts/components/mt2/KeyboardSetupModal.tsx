@@ -245,7 +245,10 @@ export function KeyboardSetupModal(): JSXElement {
     const kb = mt2Account.keyboards.find((k) => k.id === id);
     if (kb) {
       syncKeymapLayout(kb.defaultLayout);
-      showNoticeNotification(`${kb.brand} → ${kb.name}`, { durationMs: 1400 });
+      showNoticeNotification(`${kb.brand} → ${kb.name}`, {
+        durationMs: 1400,
+        accent: "purple",
+      });
     }
   };
 
@@ -276,6 +279,7 @@ export function KeyboardSetupModal(): JSXElement {
       syncKeymapLayout(created.defaultLayout);
       showNoticeNotification(`added ${created.brand} → ${created.name}`, {
         durationMs: 1600,
+        accent: "purple",
       });
       resetForm();
       hideModal("KeyboardSetup");
@@ -361,53 +365,44 @@ export function KeyboardSetupModal(): JSXElement {
                       }
                     }}
                     class={cn(
-                      "flex cursor-pointer items-center gap-3 rounded-(--roundness) px-3 py-2.5 transition-colors duration-125 select-none focus:outline-none",
-                      isFocused()
-                        ? "bg-text text-bg"
-                        : "bg-sub-alt/50 text-text",
+                      "group flex cursor-pointer items-center gap-3 rounded-(--roundness) px-3 py-2.5 transition-colors duration-125 select-none focus:outline-none",
+                      isFocused() ? "bg-sub-alt/80" : "bg-sub-alt/40",
                     )}
                   >
                     <span
                       class={cn(
                         "h-3.5 w-3.5 shrink-0 rounded-full border-2 transition-colors",
                         isActive()
-                          ? "border-main bg-main"
-                          : isFocused()
-                            ? "border-bg/60 bg-transparent"
-                            : "border-sub/60 bg-transparent",
+                          ? "border-[#a855f7] bg-[#a855f7]"
+                          : "border-sub/50 bg-transparent group-hover:border-[#a855f7]/70",
                       )}
                     ></span>
 
                     <div class="flex min-w-0 flex-1 flex-col">
                       <div class="flex items-center gap-1.5 truncate text-sm">
                         <span
-                          class={cn(isFocused() ? "text-bg/75" : "text-sub")}
+                          class={cn(
+                            "transition-colors",
+                            isFocused() ? "text-text/75" : "text-sub",
+                          )}
                         >
                           {kb.brand}
                         </span>
+                        <span class="text-[0.65rem] text-sub/60">→</span>
                         <span
                           class={cn(
-                            "text-[0.65rem]",
-                            isFocused() ? "text-bg/60" : "text-sub/60",
-                          )}
-                        >
-                          →
-                        </span>
-                        <span
-                          class={cn(
-                            "truncate font-medium",
-                            isFocused() ? "text-bg" : "text-text",
+                            "truncate font-medium transition-colors",
+                            isFocused()
+                              ? "text-text"
+                              : isActive()
+                                ? "text-text/90"
+                                : "text-text/65",
                           )}
                         >
                           {kb.name}
                         </span>
                       </div>
-                      <div
-                        class={cn(
-                          "flex items-center gap-1.5 truncate text-xs",
-                          isFocused() ? "text-bg/75" : "text-sub",
-                        )}
-                      >
+                      <div class="flex items-center gap-1.5 truncate text-xs text-sub">
                         <span>
                           {getFormFactorInfo(kb.formFactor).shortLabel}
                         </span>
@@ -437,12 +432,7 @@ export function KeyboardSetupModal(): JSXElement {
                           openEditForm(kb);
                         }
                       }}
-                      class={cn(
-                        "grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-(--roundness) transition-colors focus:outline-none",
-                        isFocused()
-                          ? "text-bg hover:bg-bg hover:text-text"
-                          : "text-sub hover:bg-bg hover:text-text",
-                      )}
+                      class="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-(--roundness) text-sub transition-colors hover:bg-bg hover:text-text focus:outline-none"
                     >
                       <Fa icon="fa-pen" class="text-xs" />
                     </div>
@@ -491,7 +481,9 @@ export function KeyboardSetupModal(): JSXElement {
                       const target = editingId();
                       if (target !== null && target.length > 0) {
                         deleteKeyboard(target);
-                        showNoticeNotification("keyboard removed");
+                        showNoticeNotification("keyboard removed", {
+                          accent: "purple",
+                        });
                         resetForm();
                         setKeyboardModalMode("list");
                       }
