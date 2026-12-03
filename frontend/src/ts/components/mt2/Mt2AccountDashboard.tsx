@@ -233,8 +233,8 @@ export function Mt2AccountDashboard(): JSXElement {
                 <Button
                   variant="text"
                   class="justify-start gap-1.5 p-0 text-xs"
-                  fa={{ icon: "fa-cloud", fixedWidth: true }}
-                  text="sync across machines"
+                  fa={{ icon: "fa-user", variant: "regular", fixedWidth: true }}
+                  text="sign in to sync across machines"
                   onClick={() => showModal("Mt2Sync")}
                 />
               }
@@ -243,20 +243,14 @@ export function Mt2AccountDashboard(): JSXElement {
                 <Button
                   variant="text"
                   class="justify-start gap-1.5 p-0 text-xs"
-                  onClick={() => showModal("Mt2Sync")}
-                >
-                  <span
-                    class={cn(
-                      "inline-block h-2 w-2 rounded-full bg-[#a855f7]",
-                      syncStatus() === "syncing" && "animate-pulse",
-                    )}
-                  ></span>
-                  <span>
-                    {syncStatus() === "syncing"
+                  fa={{ icon: "fa-user", fixedWidth: true }}
+                  text={
+                    syncStatus() === "syncing"
                       ? "syncing..."
-                      : `synced · ${u().email ?? u().displayName ?? "account"}`}
-                  </span>
-                </Button>
+                      : `synced · ${u().email ?? u().displayName ?? "account"}`
+                  }
+                  onClick={() => showModal("Mt2Sync")}
+                />
               )}
             </Show>
           </div>

@@ -105,12 +105,13 @@ export function Nav(): JSXElement {
             <Button
               variant="text"
               fa={{
-                icon: "fa-cloud",
+                icon: "fa-user",
+                variant: "regular",
                 fixedWidth: true,
               }}
               class={buttonClass()}
               balloon={{
-                text: "Sync across machines",
+                text: "Sign in to sync",
                 position: "down",
               }}
               dataset={{
@@ -122,29 +123,26 @@ export function Nav(): JSXElement {
         >
           <Button
             variant="text"
-            class={cn("flex items-center gap-1.5 px-2 py-1 text-xs", {
+            fa={{
+              icon: "fa-user",
+              fixedWidth: true,
+            }}
+            text={shortUserLabel()}
+            class={cn("gap-2 px-2 py-1 text-xs", {
               "opacity-(--nav-focus-opacity)": isFocusMode(),
             })}
             balloon={{
               text:
                 syncStatus() === "syncing"
                   ? "Syncing..."
-                  : "Synced across machines",
+                  : "Account synced across machines",
               position: "down",
             }}
             dataset={{
               "data-nav-item": "sync",
             }}
             onClick={() => showModal("Mt2Sync")}
-          >
-            <span
-              class={cn(
-                "inline-block h-2 w-2 rounded-full bg-[#a855f7]",
-                syncStatus() === "syncing" && "animate-pulse",
-              )}
-            ></span>
-            <span>{shortUserLabel()}</span>
-          </Button>
+          />
         </Show>
       </div>
     </nav>
