@@ -38,12 +38,31 @@ export function AboutPage(): JSXElement {
   return (
     <div class="content-grid grid gap-8">
       <section class="text-center text-sub">
-        Created with love by Miodec.
+        <span class="text-text">monkeytype</span>
+        <span class="bg-gradient-to-tr from-[#7c3aed] via-[#a855f7] to-[#e879f9] bg-clip-text font-semibold text-transparent">
+          2
+        </span>{" "}
+        — built by{" "}
+        <a
+          href="https://github.com/stefgina"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-main underline"
+        >
+          Stefanos Ginargyros (@stefgina)
+        </a>
+        .
         <br />
-        <a href="#supporters_title">Supported</a> and{" "}
-        <a href="#contributors_title">expanded</a> by many awesome people.
-        <br />
-        Launched on 15th of May, 2020.
+        An independent open-source fork of{" "}
+        <a
+          href="https://github.com/monkeytypegame/monkeytype"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Monkeytype
+        </a>{" "}
+        (originally created by Miodec &amp; contributors, licensed under GNU
+        GPL-3.0).
       </section>
       <section>
         <AsyncContent
@@ -170,17 +189,16 @@ export function AboutPage(): JSXElement {
       <section>
         <H2 fa={{ icon: "fa-info-circle" }} text="about" />
         <p>
-          Monkeytype is a minimalistic and customizable typing test. It features
-          many test modes, an account system to save your typing speed history,
-          and user-configurable features such as themes, sounds, a smooth caret,
-          and more. Monkeytype attempts to emulate the experience of natural
-          keyboard typing during a typing test, by unobtrusively presenting the
-          text prompts and displaying typed characters in-place, providing
-          straightforward, real-time feedback on typos, speed, and accuracy.
+          This project was created because I couldn&apos;t find a decent project
+          that could track my scores when I started typing on split keyboards. I
+          love Monkeytype (which I think is the best), so I built monkeytype2 on
+          top of it with the additions I wanted: per-keyboard profiles (brand,
+          model, switches, physical layout, and keymap), layout-aware keystroke
+          heatmaps, and per-letter / per-hand analytics.
           <br />
           <br />
-          Test yourself in various modes, track your progress and improve your
-          speed.
+          Test yourself in various modes, track your progress per keyboard, and
+          pinpoint your slowest and most missed keys.
         </p>
       </section>
       <section>
@@ -248,17 +266,17 @@ export function AboutPage(): JSXElement {
       <section>
         <H3 fa={{ icon: "fa-bug" }} text="bug report or feature request" />
         <p>
-          If you encounter a bug, or have a feature request - join the Discord
-          server, send me an email, a direct message on Twitter or create an
-          issue on GitHub.
+          If you encounter a bug, or have a feature request, please reach out to
+          Stefanos Ginargyros on GitHub (@stefgina) or open an issue on the
+          repository.
         </p>
       </section>
       <div></div>
       <section>
         <H2 fa={{ icon: "fa-life-ring" }} text="support" />
         <p>
-          Thanks to everyone who has supported this project. It would not be
-          possible without you and your continued support.
+          monkeytype2 is free and open-source under GNU GPL-3.0. Star the
+          project or contribute on GitHub!
         </p>
         <div class="mt-4 text-xl">
           <Button
@@ -275,31 +293,31 @@ export function AboutPage(): JSXElement {
       <section>
         <H2 fa={{ icon: "fa-envelope" }} text="contact" />
         <p>
-          If you encounter a bug, have a feature request or just want to say hi
-          - here are the different ways you can contact me directly.
+          Maintained by Stefanos Ginargyros (@stefgina). Reach out or explore
+          the code below.
         </p>
         <div class="mt-4 grid w-full grid-cols-1 gap-4 text-xl sm:grid-cols-2 lg:grid-cols-4">
           <Button
-            text="mail"
+            text="contact"
             fa={{ icon: "fa-envelope" }}
             onClick={() => showModal("Contact")}
             class="w-full p-8"
           />
           <Button
-            text="twitter"
-            fa={{ icon: "fa-twitter", variant: "brand" }}
-            href="https://x.com/monkeytype"
+            text="linkedin"
+            fa={{ icon: "fa-linkedin", variant: "brand" }}
+            href="https://www.linkedin.com/in/stefanos-gin/"
             class="w-full p-8"
           />
           <Button
-            text="discord"
-            fa={{ icon: "fa-discord", variant: "brand" }}
-            href="https://discord.gg/monkeytype"
-            class="w-full p-8"
-          />
-          <Button
-            text="github"
+            text="stefgina github"
             fa={{ icon: "fa-github", variant: "brand" }}
+            href="https://github.com/stefgina"
+            class="w-full p-8"
+          />
+          <Button
+            text="upstream monkeytype"
+            fa={{ icon: "fa-code-branch" }}
             href="https://github.com/monkeytypegame/monkeytype"
             class="w-full p-8"
           />

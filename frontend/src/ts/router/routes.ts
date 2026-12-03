@@ -321,27 +321,25 @@ const account = createRoute({
   staticData: {
     page: "account",
     loadingPage: {
-      isNeeded: () => !isResultsReady(),
+      isNeeded: () => getUserData() !== undefined && !isResultsReady(),
       keyframes: [
         { percentage: 90, durationMs: 2000, text: "Downloading results..." },
       ],
     },
   },
   component: createRouterPage(AccountPage),
-  beforeLoad: ({ context }) => signedInOnly(context.auth),
-  // blocking data
+  // Allow accessing /account in local account mode (no backend required) as well as signed-in mode
   loader: async (loader) => {
-    // a hover starts the download early, without the loading page. Nothing
-    // else starts it: the collection downloads once something reads it
+    if (!loader.context.auth.isSignedIn()) {
+      return;
+    }
     if (loader.preload) {
       waitForResultsReady().catch(() => undefined);
       return;
     }
     await runRouteLoadingStep(loader, async () => {
       if (getUserData() === undefined) {
-        throw new Error(
-          "Looks like your account data didn't download correctly. Please refresh the page.<br>If this error persists, please contact support.",
-        );
+        return;
       }
       await waitForResultsReady();
       await TodayTracker.addAllFromToday();

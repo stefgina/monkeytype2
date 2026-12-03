@@ -6,88 +6,77 @@ import { AnimatedModal } from "../common/AnimatedModal";
 import { Button } from "../common/Button";
 
 export function ContactModal(): JSXElement {
-  const buttonClass = " gap-4 text-md p-4 text-lg justify-start";
+  const buttonClass = "gap-4 text-md p-4 text-lg justify-start";
 
   return (
     <AnimatedModal id="Contact" modalClass="max-w-4xl" title="Contact">
       <div>
-        Feel free to send an email to contact@monkeytype.com. For business
-        inquiries, email jack@monkeytype.com (the buttons below will open the
-        default mail client).
+        <strong class="text-text">monkeytype2</strong> is maintained by{" "}
+        <a
+          href="https://github.com/stefgina"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-main underline"
+        >
+          Stefanos Ginargyros (@stefgina)
+        </a>{" "}
+        as an independent GPL-3.0 fork of Monkeytype.
         <br />
         <br />
-        Please <span class="text-error">do not send</span> requests to delete
-        account, update email, update name or clear personal bests - you can do
-        that in the{" "}
+        Reach out via GitHub for questions, feedback, feature requests, or bug
+        reports. You can manage your local account, keyboard setups, and stats
+        on the{" "}
         <Link
-          to="/account-settings"
+          to="/account"
           onClick={() => {
             hideModal("Contact");
           }}
         >
-          account settings
+          account
         </Link>{" "}
         page.
       </div>
       <div class="mt-4 grid gap-4 md:grid-cols-2">
         <Button
           variant="button"
-          href="mailto:contact@monkeytype.com?subject=[Question] "
-          text="Question"
+          href="https://www.linkedin.com/in/stefanos-gin/"
+          fa={{
+            variant: "brand",
+            icon: "fa-linkedin",
+            fixedWidth: true,
+          }}
+          text="LinkedIn (Stefanos Ginargyros)"
+          class={buttonClass}
+        />
+        <Button
+          variant="button"
+          href="https://github.com/stefgina"
+          text="GitHub Profile (@stefgina)"
           class={buttonClass}
           fa={{
-            icon: "fa-question-circle",
+            variant: "brand",
+            icon: "fa-github",
             fixedWidth: true,
           }}
         />
         <Button
           variant="button"
-          href="mailto:contact@monkeytype.com?subject=[Feedback] "
+          href="https://github.com/stefgina?tab=repositories"
           fa={{
-            icon: "fa-comment-dots",
+            icon: "fa-code-branch",
             fixedWidth: true,
           }}
-          text="Feedback"
+          text="Repositories & Source"
           class={buttonClass}
         />
         <Button
           variant="button"
-          href="mailto:support@monkeytype.com?subject=[Bug] "
+          href="https://github.com/monkeytypegame/monkeytype"
           fa={{
-            icon: "fa-bug",
+            icon: "fa-balance-scale",
             fixedWidth: true,
           }}
-          text="Bug Report"
-          class={buttonClass}
-        />
-        <Button
-          variant="button"
-          href="mailto:support@monkeytype.com?subject=[Account] "
-          fa={{
-            icon: "fa-user-circle",
-            fixedWidth: true,
-          }}
-          text="Account Help"
-          class={buttonClass}
-        />
-        <Button
-          variant="button"
-          href="mailto:jack@monkeytype.com?subject=[Business] "
-          fa={{
-            icon: "fa-briefcase",
-            fixedWidth: true,
-          }}
-          text="Business Inquiry"
-          class={buttonClass}
-        />
-        <Button
-          variant="button"
-          href="mailto:contact@monkeytype.com?subject=[Other] "
-          fa={{
-            icon: "fa-ellipsis-h",
-            fixedWidth: true,
-          }}
-          text="Other"
+          text="Upstream Monkeytype (GPL-3.0)"
           class={buttonClass}
         />
       </div>

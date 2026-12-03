@@ -1,72 +1,68 @@
 import { JSXElement } from "solid-js";
 
-import { showCommandline } from "../../states/commandline";
 import { AnimatedModal } from "../common/AnimatedModal";
 import { Button } from "../common/Button";
 import { Fa } from "../common/Fa";
 
 export function SupportModal(): JSXElement {
   const buttonClass =
-    "p-4 flex flex-col text-md h-full justify-center items-center";
+    "p-4 flex flex-col text-md h-full justify-center items-center text-center";
   const iconScale = 2;
 
   return (
     <AnimatedModal
       id="Support"
-      title="Support Monkeytype"
+      title="Support monkeytype2"
       modalClass="max-w-4xl"
     >
       <div>
-        Thank you so much for thinking about supporting this project. It would
-        not be possible without you and your continued support.{" "}
-        <Fa icon="fa-heart" />
+        <strong class="text-text">monkeytype2</strong> is built and maintained
+        by{" "}
+        <a
+          href="https://github.com/stefgina"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-main underline"
+        >
+          Stefanos Ginargyros (@stefgina)
+        </a>
+        , extending the open-source Monkeytype codebase (GNU GPL-3.0) with
+        per-letter analytics, per-hand balance metrics, and multi-keyboard
+        profiles. <Fa icon="fa-heart" />
       </div>
-      <div class="grid grid-cols-1 gap-4 xs:grid-cols-2 md:grid-cols-4">
+      <div class="grid grid-cols-1 gap-4 xs:grid-cols-2 md:grid-cols-3">
         <Button
           variant="button"
-          onClick={() => {
-            showCommandline({ subgroupOverride: "ads" });
-          }}
-          fa={{
-            icon: "fa-ad",
-            fixedWidth: true,
-            size: iconScale,
-          }}
-          text="Enable Ads"
-          class={buttonClass}
-        />
-        <Button
-          variant="button"
-          href="https://ko-fi.com/monkeytype"
-          fa={{
-            icon: "fa-donate",
-            fixedWidth: true,
-            size: iconScale,
-          }}
-          text="Donate"
-          class={buttonClass}
-        />
-        <Button
-          variant="button"
-          href="https://www.patreon.com/monkeytype"
+          href="https://github.com/stefgina"
           fa={{
             variant: "brand",
-            icon: "fa-patreon",
+            icon: "fa-github",
             fixedWidth: true,
             size: iconScale,
           }}
-          text="Join Patreon"
+          text="Follow @stefgina"
           class={buttonClass}
         />
         <Button
           variant="button"
-          href="https://monkeytype.store"
+          href="https://github.com/stefgina?tab=repositories"
           fa={{
-            icon: "fa-tshirt",
+            icon: "fa-star",
             fixedWidth: true,
             size: iconScale,
           }}
-          text="Buy Merch"
+          text="Star on GitHub"
+          class={buttonClass}
+        />
+        <Button
+          variant="button"
+          href="https://github.com/monkeytypegame/monkeytype"
+          fa={{
+            icon: "fa-code",
+            fixedWidth: true,
+            size: iconScale,
+          }}
+          text="Original Monkeytype"
           class={buttonClass}
         />
       </div>

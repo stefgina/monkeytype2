@@ -12,7 +12,7 @@ export function Logo(): JSXElement {
     <Link
       to="/"
       class="group/logo -m-2 flex h-6 w-max gap-2 rounded-[0.8rem] p-2"
-      aria-label="Monkeytype Home"
+      aria-label="monkeytype2 Home"
       style={{
         "box-sizing": "content-box",
         "font-family": "Lexend Deca ,sans-serif",
@@ -60,6 +60,16 @@ export function Logo(): JSXElement {
           data-ui-element="logoText"
         >
           monkeytype
+          <span
+            class={cn(
+              "bg-gradient-to-tr from-[#7c3aed] via-[#a855f7] to-[#e879f9] bg-clip-text font-semibold text-transparent transition-opacity duration-250",
+              {
+                "opacity-40": isFocusMode(),
+              },
+            )}
+          >
+            2
+          </span>
         </h1>
       </div>
     </Link>

@@ -86,7 +86,7 @@ describe("app shell routing", () => {
   });
 
   describe("guards", () => {
-    it.each(["/account", "/account-settings", "/friends"])(
+    it.each(["/account-settings", "/friends"])(
       "redirects a signed out user from %s to login",
       async (url) => {
         const app = renderApp({ url, auth: "signedOut" });
@@ -96,6 +96,14 @@ describe("app shell routing", () => {
         expect(app.shownPage()).toBe("login");
       },
     );
+
+    it("lets a signed out user open the local /account dashboard", async () => {
+      const app = renderApp({ url: "/account", auth: "signedOut" });
+      await app.settle();
+
+      expect(app.url()).toBe("/account");
+      expect(app.shownPage()).toBe("account");
+    });
 
     it("redirects a signed in user from login to account", async () => {
       const app = renderApp({ url: "/login", auth: "signedIn" });
@@ -636,14 +644,14 @@ describe("app shell routing", () => {
       expect(app.shownPage()).toBe("about");
     });
 
-    it("redirects to login when the user signs out while the results download", async () => {
+    it("stays on the local account page when the user signs out while the results download", async () => {
       const app = await accountLoading();
 
       app.auth.signOut();
       await app.settle();
 
-      expect(app.url()).toBe("/login");
-      expect(app.shownPage()).toBe("login");
+      expect(app.url()).toBe("/account");
+      expect(app.shownPage()).toBe("account");
     });
 
     it("redirects from login to account when the user signs in, the bar showing the download", async () => {

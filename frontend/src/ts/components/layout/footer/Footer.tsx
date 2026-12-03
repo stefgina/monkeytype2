@@ -52,27 +52,36 @@ export function Footer(): JSXElement {
               icon: "fa-code",
               fixedWidth: true,
             }}
-            href="https://github.com/monkeytypegame/monkeytype"
+            href="https://github.com/stefgina"
           />
           <Button
             variant="text"
-            text="discord"
+            text="stefgina"
             fa={{
-              icon: "fa-discord",
+              icon: "fa-github",
               variant: "brand",
               fixedWidth: true,
             }}
-            href="https://www.discord.gg/monkeytype"
+            href="https://github.com/stefgina"
           />
           <Button
             variant="text"
-            text="twitter"
+            text="linkedin"
             fa={{
-              icon: "fa-twitter",
+              icon: "fa-linkedin",
               variant: "brand",
               fixedWidth: true,
             }}
-            href="https://x.com/monkeytype"
+            href="https://www.linkedin.com/in/stefanos-gin/"
+          />
+          <Button
+            variant="text"
+            text="gpl-3.0"
+            fa={{
+              icon: "fa-balance-scale",
+              fixedWidth: true,
+            }}
+            href="https://github.com/monkeytypegame/monkeytype/blob/master/LICENSE"
           />
           <Button
             variant="text"
