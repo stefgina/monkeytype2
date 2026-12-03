@@ -29,6 +29,7 @@ export type KeyboardSetup = {
   defaultLayout: Mt2LayoutId;
   notes?: string;
   createdAt: number;
+  updatedAt?: number;
 };
 
 export type RawKeyAccumulator = {
@@ -133,6 +134,7 @@ export type Mt2SessionRecord = {
   rightSharePct: number;
   letterStats: Record<string, RawKeyAccumulator>;
   spaceStats: RawKeyAccumulator;
+  updatedAt?: number;
 };
 
 export type PersonalBestEntry = {
@@ -171,4 +173,6 @@ export type Mt2AccountData = {
   activeLayout: Mt2LayoutId;
   keyboards: KeyboardSetup[];
   sessions: Mt2SessionRecord[];
+  deletedKeyboardIds?: string[];
+  deletedSessionIds?: string[];
 };

@@ -24,6 +24,7 @@ import {
   PB_TIME_BUCKETS,
   PB_WORDS_BUCKETS,
 } from "../../mt2/analytics";
+import { syncStatus, syncUser } from "../../mt2/cloud-sync";
 import { getFormFactorInfo } from "../../mt2/keyboard-db";
 import { openKeyboardSetupModal } from "../../mt2/modal-state";
 import { markStatsDiscovered } from "../../mt2/stats-discovery";
@@ -36,6 +37,7 @@ import {
   resetMt2Data,
 } from "../../mt2/store";
 import { navigate } from "../../router/navigate";
+import { showModal } from "../../states/modals";
 import { showNoticeNotification } from "../../states/notifications";
 import { cn } from "../../utils/cn";
 import { secondsToString } from "../../utils/date-and-time";
@@ -225,7 +227,38 @@ export function Mt2AccountDashboard(): JSXElement {
           </div>
           <div class="flex min-w-0 flex-col gap-0.5">
             <span class="text-2xl text-text">stats</span>
-            <span class="text-xs text-sub">saved locally in this browser</span>
+            <Show
+              when={syncUser()}
+              fallback={
+                <Button
+                  variant="text"
+                  class="justify-start gap-1.5 p-0 text-xs"
+                  fa={{ icon: "fa-cloud", fixedWidth: true }}
+                  text="sync across machines"
+                  onClick={() => showModal("Mt2Sync")}
+                />
+              }
+            >
+              {(u) => (
+                <Button
+                  variant="text"
+                  class="justify-start gap-1.5 p-0 text-xs"
+                  onClick={() => showModal("Mt2Sync")}
+                >
+                  <span
+                    class={cn(
+                      "inline-block h-2 w-2 rounded-full bg-[#a855f7]",
+                      syncStatus() === "syncing" && "animate-pulse",
+                    )}
+                  ></span>
+                  <span>
+                    {syncStatus() === "syncing"
+                      ? "syncing..."
+                      : `synced · ${u().email ?? u().displayName ?? "account"}`}
+                  </span>
+                </Button>
+              )}
+            </Show>
           </div>
         </div>
 

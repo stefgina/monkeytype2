@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { createStore } from "solid-js/store";
+import { createStore, reconcile, unwrap } from "solid-js/store";
 
 import type { CompletedResult } from "../states/test";
 import type { EventLog } from "../test/engine/events/types";
@@ -136,6 +136,7 @@ function hydrateKeyboard(
     defaultLayout: layout,
     notes: raw.notes,
     createdAt: raw.createdAt ?? Date.now(),
+    updatedAt: raw.updatedAt,
   };
 }
 
@@ -148,6 +149,8 @@ function createDefaultAccount(): Mt2AccountData {
     activeLayout: "qwerty",
     keyboards: DEFAULT_KEYBOARDS.map((k) => ({ ...k })),
     sessions: [],
+    deletedKeyboardIds: [],
+    deletedSessionIds: [],
   };
 }
 
@@ -180,6 +183,12 @@ function loadFromStorage(): Mt2AccountData {
       activeLayout: activeKeyboard.defaultLayout,
       keyboards,
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
+      deletedKeyboardIds: Array.isArray(parsed.deletedKeyboardIds)
+        ? parsed.deletedKeyboardIds
+        : [],
+      deletedSessionIds: Array.isArray(parsed.deletedSessionIds)
+        ? parsed.deletedSessionIds
+        : [],
     };
   } catch {
     return createDefaultAccount();
@@ -192,11 +201,27 @@ const [mt2Account, setMt2Account] =
 const [lastRecordedSession, setLastRecordedSession] =
   createSignal<Mt2SessionRecord | null>(null);
 
-function persist(): void {
+const persistListeners = new Set<() => void>();
+
+export function subscribeMt2Persist(listener: () => void): () => void {
+  persistListeners.add(listener);
+  return () => {
+    persistListeners.delete(listener);
+  };
+}
+
+function writeStorageOnly(): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(mt2Account));
   } catch (e) {
     console.warn("Failed to persist monkeytype2 account data", e);
+  }
+}
+
+function persist(): void {
+  writeStorageOnly();
+  for (const listener of persistListeners) {
+    listener();
   }
 }
 
@@ -270,6 +295,7 @@ export function addKeyboard(input: AddKeyboardInput): KeyboardSetup | null {
     defaultLayout: input.defaultLayout,
     notes: nonEmpty(input.notes),
     createdAt: Date.now(),
+    updatedAt: Date.now(),
   };
 
   setMt2Account("keyboards", [...mt2Account.keyboards, newKb]);
@@ -329,6 +355,7 @@ export function updateKeyboard(
     switchColor: patch.switchColor ?? sw?.color ?? prev.switchColor,
     defaultLayout: patch.defaultLayout ?? prev.defaultLayout,
     notes: patch.notes !== undefined ? nonEmpty(patch.notes) : prev.notes,
+    updatedAt: Date.now(),
   }));
 
   if (trimmedName !== undefined && trimmedName.length > 0) {
@@ -350,7 +377,11 @@ export function deleteKeyboard(id: string): boolean {
   const remaining = mt2Account.keyboards.filter((k) => k.id !== id);
   if (remaining.length === mt2Account.keyboards.length) return false;
 
-  setMt2Account("keyboards", remaining);
+  const prevDeleted = mt2Account.deletedKeyboardIds ?? [];
+  setMt2Account({
+    keyboards: remaining,
+    deletedKeyboardIds: [...new Set([id, ...prevDeleted])].slice(0, 500),
+  });
   if (mt2Account.activeKeyboardId === id && remaining[0]) {
     setMt2Account({
       activeKeyboardId: remaining[0].id,
@@ -439,9 +470,11 @@ export function reassignSessionKeyboard(
   const idx = mt2Account.sessions.findIndex((s) => s.id === sessionId);
   if (idx < 0) return;
 
+  const now = Date.now();
   setMt2Account("sessions", idx, {
     keyboardId: kb.id,
     keyboardName: kb.name,
+    updatedAt: now,
   });
 
   const currentLast = lastRecordedSession();
@@ -450,16 +483,18 @@ export function reassignSessionKeyboard(
       ...currentLast,
       keyboardId: kb.id,
       keyboardName: kb.name,
+      updatedAt: now,
     });
   }
   persist();
 }
 
 export function deleteSession(sessionId: string): void {
-  setMt2Account(
-    "sessions",
-    mt2Account.sessions.filter((s) => s.id !== sessionId),
-  );
+  const prevDeleted = mt2Account.deletedSessionIds ?? [];
+  setMt2Account({
+    sessions: mt2Account.sessions.filter((s) => s.id !== sessionId),
+    deletedSessionIds: [...new Set([sessionId, ...prevDeleted])].slice(0, 500),
+  });
   if (lastRecordedSession()?.id === sessionId) {
     setLastRecordedSession(null);
   }
@@ -488,21 +523,133 @@ export function exportMt2Json(): void {
 }
 
 export function resetMt2Data(keyboardId?: string): void {
+  const prevDeleted = mt2Account.deletedSessionIds ?? [];
   if (
     keyboardId !== undefined &&
     keyboardId.length > 0 &&
     keyboardId !== "all"
   ) {
-    setMt2Account(
-      "sessions",
-      mt2Account.sessions.filter((s) => s.keyboardId !== keyboardId),
-    );
+    const removedIds = mt2Account.sessions
+      .filter((s) => s.keyboardId === keyboardId)
+      .map((s) => s.id);
+    setMt2Account({
+      sessions: mt2Account.sessions.filter((s) => s.keyboardId !== keyboardId),
+      deletedSessionIds: [...new Set([...removedIds, ...prevDeleted])].slice(
+        0,
+        500,
+      ),
+    });
     if (lastRecordedSession()?.keyboardId === keyboardId) {
       setLastRecordedSession(null);
     }
   } else {
-    setMt2Account("sessions", []);
+    const removedIds = mt2Account.sessions.map((s) => s.id);
+    setMt2Account({
+      sessions: [],
+      deletedSessionIds: [...new Set([...removedIds, ...prevDeleted])].slice(
+        0,
+        500,
+      ),
+    });
     setLastRecordedSession(null);
   }
   persist();
+}
+
+export function getMt2Snapshot(): Mt2AccountData {
+  return structuredClone(unwrap(mt2Account));
+}
+
+export function mergeMt2AccountData(
+  local: Mt2AccountData,
+  remote: Partial<Mt2AccountData>,
+): Mt2AccountData {
+  const deletedKbSet = new Set([
+    ...(local.deletedKeyboardIds ?? []),
+    ...(remote.deletedKeyboardIds ?? []),
+  ]);
+  const deletedSessSet = new Set([
+    ...(local.deletedSessionIds ?? []),
+    ...(remote.deletedSessionIds ?? []),
+  ]);
+
+  const kbMap = new Map<string, KeyboardSetup>();
+  for (const rawKb of remote.keyboards ?? []) {
+    const kb = hydrateKeyboard(rawKb, kbMap.size);
+    if (!deletedKbSet.has(kb.id)) {
+      kbMap.set(kb.id, kb);
+    }
+  }
+  for (const kb of local.keyboards) {
+    if (deletedKbSet.has(kb.id)) continue;
+    const existing = kbMap.get(kb.id);
+    if (existing === undefined) {
+      kbMap.set(kb.id, kb);
+    } else {
+      const localTs = kb.updatedAt ?? kb.createdAt;
+      const remoteTs = existing.updatedAt ?? existing.createdAt;
+      if (localTs >= remoteTs) {
+        kbMap.set(kb.id, kb);
+      }
+    }
+  }
+
+  let mergedKeyboards = [...kbMap.values()];
+  if (mergedKeyboards.length === 0) {
+    mergedKeyboards = DEFAULT_KEYBOARDS.map((k) => ({ ...k }));
+  }
+
+  const sessMap = new Map<string, Mt2SessionRecord>();
+  for (const s of remote.sessions ?? []) {
+    if (typeof s.id === "string" && !deletedSessSet.has(s.id)) {
+      sessMap.set(s.id, s);
+    }
+  }
+  for (const s of local.sessions) {
+    if (deletedSessSet.has(s.id)) continue;
+    const existing = sessMap.get(s.id);
+    if (existing === undefined) {
+      sessMap.set(s.id, s);
+    } else {
+      const localTs = s.updatedAt ?? s.timestamp;
+      const remoteTs = existing.updatedAt ?? existing.timestamp;
+      if (localTs >= remoteTs) {
+        sessMap.set(s.id, s);
+      }
+    }
+  }
+
+  const mergedSessions = [...sessMap.values()].sort(
+    (a, b) => b.timestamp - a.timestamp,
+  );
+
+  // If local machine had zero sessions and remote has activeKeyboardId, adopt remote's active keyboard
+  const preferredActiveId =
+    local.sessions.length === 0 &&
+    typeof remote.activeKeyboardId === "string" &&
+    mergedKeyboards.some((k) => k.id === remote.activeKeyboardId)
+      ? remote.activeKeyboardId
+      : local.activeKeyboardId;
+
+  const activeKb =
+    mergedKeyboards.find((k) => k.id === preferredActiveId) ??
+    mergedKeyboards[0] ??
+    createDefaultAccount().keyboards[0];
+
+  return {
+    version: 1,
+    username: local.username,
+    bio: local.bio,
+    activeKeyboardId: activeKb?.id ?? "kb-kinesis-360",
+    activeLayout: activeKb?.defaultLayout ?? "qwerty",
+    keyboards: mergedKeyboards,
+    sessions: mergedSessions,
+    deletedKeyboardIds: [...deletedKbSet].slice(0, 500),
+    deletedSessionIds: [...deletedSessSet].slice(0, 500),
+  };
+}
+
+export function applyCloudMergedData(merged: Mt2AccountData): void {
+  setMt2Account(reconcile(merged));
+  writeStorageOnly();
 }

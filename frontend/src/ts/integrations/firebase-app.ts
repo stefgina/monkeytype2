@@ -24,5 +24,14 @@ async function loadApp(): Promise<FirebaseApp> {
   const { firebaseConfig } = (await import("../constants/firebase-config")) as {
     firebaseConfig: FirebaseOptions;
   };
-  return getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+  return getApps().some((a) => a.name !== "monkeytype2-sync")
+    ? getApp()
+    : initializeApp(firebaseConfig);
+}
+
+export function getNamedFirebaseApp(
+  name: string,
+  options: FirebaseOptions,
+): FirebaseApp {
+  return getApps().find((a) => a.name === name) ?? initializeApp(options, name);
 }

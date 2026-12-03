@@ -39,6 +39,7 @@ export type ModalId =
   | "UserReport"
   | "EditResultTags"
   | "KeyboardSetup"
+  | "Mt2Sync"
   | "TheRest";
 
 export type ModalVisibility = {
