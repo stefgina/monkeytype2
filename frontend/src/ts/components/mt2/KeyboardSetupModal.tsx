@@ -25,7 +25,6 @@ import {
   MAX_KEYBOARD_NAME_LENGTH,
   SWITCH_COLORS,
   SWITCH_OPTIONS,
-  type SwitchCategory,
 } from "../../mt2/keyboard-db";
 import { MT2_LAYOUT_LIST } from "../../mt2/layouts";
 import { keyboardModalMode, setKeyboardModalMode } from "../../mt2/modal-state";
@@ -50,17 +49,6 @@ const SORTED_BRANDS: readonly string[] = [
   "Custom",
 ];
 
-const SWITCH_CATEGORY_GROUPS: readonly {
-  id: SwitchCategory;
-  label: string;
-}[] = [
-  { id: "linear", label: "Linear" },
-  { id: "tactile", label: "Tactile" },
-  { id: "clicky", label: "Clicky" },
-  { id: "low-profile", label: "Low-Profile & Laptop" },
-  { id: "magnetic", label: "Magnetic / Hall Effect" },
-];
-
 export function KeyboardSetupModal(): JSXElement {
   const [selectedIndex, setSelectedIndex] = createSignal(0);
   const [editingId, setEditingId] = createSignal<string | null>(null);
@@ -77,6 +65,7 @@ export function KeyboardSetupModal(): JSXElement {
   const [isCustomBrand, setIsCustomBrand] = createSignal(false);
   const [isCustomModel, setIsCustomModel] = createSignal(false);
   const [isCustomSwitch, setIsCustomSwitch] = createSignal(false);
+  const [switchQuery, setSwitchQuery] = createSignal("");
 
   let containerRef: HTMLDivElement | undefined;
   let brandInputRef: HTMLInputElement | undefined;
@@ -86,6 +75,16 @@ export function KeyboardSetupModal(): JSXElement {
   const modelsForBrand = createMemo<readonly KeyboardPreset[]>(() => {
     const b = brand().trim().toLowerCase();
     return KEYBOARD_PRESETS.filter((p) => p.brand.toLowerCase() === b);
+  });
+
+  const filteredSwitches = createMemo(() => {
+    const q = switchQuery().trim().toLowerCase();
+    if (!q) return SWITCH_OPTIONS;
+    return SWITCH_OPTIONS.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q),
+    );
   });
 
   const resetForm = (): void => {
@@ -100,6 +99,7 @@ export function KeyboardSetupModal(): JSXElement {
     setIsCustomBrand(false);
     setIsCustomModel(false);
     setIsCustomSwitch(false);
+    setSwitchQuery("");
   };
 
   const openEditForm = (kb: KeyboardSetup): void => {
@@ -125,6 +125,7 @@ export function KeyboardSetupModal(): JSXElement {
     setIsCustomBrand(!knownBrand);
     setIsCustomModel(!knownModel);
     setIsCustomSwitch(!knownSwitch);
+    setSwitchQuery("");
     setKeyboardModalMode("add");
   };
 
@@ -683,32 +684,43 @@ export function KeyboardSetupModal(): JSXElement {
               </div>
             </div>
 
-            {/* Switches dropdown (grouped + color dot) with discrete edit toggle */}
-            <div class="flex flex-col gap-1.5 text-xs text-sub">
-              <div class="flex items-center justify-between">
-                <span>switches</span>
-                <Button
-                  variant="text"
-                  class="p-0.5 text-[0.65rem]"
-                  fa={{ icon: isCustomSwitch() ? "fa-list" : "fa-pen" }}
-                  balloon={{
-                    text: isCustomSwitch()
-                      ? "Pick from switch list"
-                      : "Type custom switch",
-                    position: "up",
-                  }}
-                  onClick={() => {
-                    const next = !isCustomSwitch();
-                    setIsCustomSwitch(next);
-                    if (next) {
-                      queueMicrotask(() => switchInputRef?.focus());
-                    } else if (
-                      !SWITCH_OPTIONS.some((s) => s.id === switchId())
-                    ) {
-                      handleSwitchSelect("gateron_brown");
-                    }
-                  }}
-                />
+            {/* Switches (colored chips + filter search + discrete custom edit) */}
+            <div class="flex flex-col gap-2 text-xs text-sub">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span>switches ({filteredSwitches().length})</span>
+                  <Button
+                    variant="text"
+                    class="p-0.5 text-[0.65rem]"
+                    fa={{ icon: isCustomSwitch() ? "fa-list" : "fa-pen" }}
+                    balloon={{
+                      text: isCustomSwitch()
+                        ? "Pick from switch list"
+                        : "Type custom switch",
+                      position: "up",
+                    }}
+                    onClick={() => {
+                      const next = !isCustomSwitch();
+                      setIsCustomSwitch(next);
+                      if (next) {
+                        queueMicrotask(() => switchInputRef?.focus());
+                      } else if (
+                        !SWITCH_OPTIONS.some((s) => s.id === switchId())
+                      ) {
+                        handleSwitchSelect("gateron_brown");
+                      }
+                    }}
+                  />
+                </div>
+                <Show when={!isCustomSwitch()}>
+                  <input
+                    type="text"
+                    value={switchQuery()}
+                    onInput={(e) => setSwitchQuery(e.currentTarget.value)}
+                    placeholder="filter switches..."
+                    class="w-36 rounded bg-sub-alt px-2 py-0.5 text-xs text-text outline-none focus:ring-1 focus:ring-main"
+                  />
+                </Show>
               </div>
 
               <Show
@@ -773,35 +785,23 @@ export function KeyboardSetupModal(): JSXElement {
                   </div>
                 }
               >
-                <div class="flex items-center gap-2.5 rounded-(--roundness) bg-sub-alt px-3 py-2">
-                  <span
-                    class="h-3 w-3 shrink-0 rounded-full border border-bg/40"
-                    style={{ "background-color": switchColor() }}
-                  ></span>
-                  <select
-                    aria-label="Keyboard switch"
-                    value={
-                      SWITCH_OPTIONS.some((s) => s.id === switchId())
-                        ? switchId()
-                        : "gateron_brown"
-                    }
-                    onChange={(e) => handleSwitchSelect(e.currentTarget.value)}
-                    class="w-full cursor-pointer bg-sub-alt text-sm text-text outline-none"
-                  >
-                    <For each={SWITCH_CATEGORY_GROUPS}>
-                      {(group) => (
-                        <optgroup label={group.label}>
-                          <For
-                            each={SWITCH_OPTIONS.filter(
-                              (s) => s.category === group.id,
-                            )}
-                          >
-                            {(sw) => <option value={sw.id}>{sw.name}</option>}
-                          </For>
-                        </optgroup>
-                      )}
-                    </For>
-                  </select>
+                <div class="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-(--roundness) bg-sub-alt/40 p-2">
+                  <For each={filteredSwitches()}>
+                    {(sw) => (
+                      <Button
+                        variant="button"
+                        active={switchId() === sw.id}
+                        class="gap-1.5 px-2.5 py-1 text-xs"
+                        onClick={() => handleSwitchSelect(sw.id)}
+                      >
+                        <span
+                          class="h-2.5 w-2.5 shrink-0 rounded-full border border-bg/40"
+                          style={{ "background-color": sw.color }}
+                        ></span>
+                        <span>{sw.name}</span>
+                      </Button>
+                    )}
+                  </For>
                 </div>
               </Show>
             </div>
