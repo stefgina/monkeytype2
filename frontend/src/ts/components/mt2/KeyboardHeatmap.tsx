@@ -64,10 +64,22 @@ export function KeyboardHeatmap(props: {
   const latencyBounds = createMemo(() => {
     const latencies = Object.values(props.analytics.letters)
       .map((l) => l.avgLatencyMs)
-      .filter((v): v is number => v !== null && v > 0);
+      .filter((v): v is number => v !== null && v > 0)
+      .sort((a, b) => a - b);
     if (latencies.length === 0) return { min: 80, max: 260 };
-    const min = Math.min(...latencies);
-    const max = Math.max(...latencies);
+    // Use robust percentile bounds (p5..p90) when enough keys are sampled so a
+    // single extreme outlier (e.g. 2000ms) clamps to deep red instead of washing
+    // the rest of the keyboard out to green.
+    const rawMin = latencies[0] ?? 80;
+    const rawMax = latencies[latencies.length - 1] ?? 260;
+    const min =
+      latencies.length >= 6
+        ? (latencies[Math.floor((latencies.length - 1) * 0.05)] ?? rawMin)
+        : rawMin;
+    const max =
+      latencies.length >= 6
+        ? (latencies[Math.floor((latencies.length - 1) * 0.9)] ?? rawMax)
+        : rawMax;
     if (max - min < 25) {
       return { min: Math.max(40, min - 20), max: max + 20 };
     }

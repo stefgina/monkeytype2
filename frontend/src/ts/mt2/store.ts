@@ -578,7 +578,11 @@ export function recordCompletedTest(
     wordStats,
   };
 
-  setMt2Account("sessions", [session, ...mt2Account.sessions]);
+  const nextSessions = [
+    session,
+    ...unwrap(mt2Account.sessions).map((s) => structuredClone(s)),
+  ];
+  setMt2Account("sessions", reconcile(nextSessions, { key: "id" }));
   setLastRecordedSession(session);
   persist();
   trackMt2Event("test_completed", {
@@ -622,11 +626,15 @@ export function reassignSessionKeyboard(
 }
 
 export function deleteSession(sessionId: string): void {
-  const prevDeleted = mt2Account.deletedSessionIds ?? [];
-  setMt2Account({
-    sessions: mt2Account.sessions.filter((s) => s.id !== sessionId),
-    deletedSessionIds: [...new Set([sessionId, ...prevDeleted])].slice(0, 500),
-  });
+  const prevDeleted = unwrap(mt2Account.deletedSessionIds) ?? [];
+  const nextSessions = unwrap(mt2Account.sessions)
+    .filter((s) => s.id !== sessionId)
+    .map((s) => structuredClone(s));
+  setMt2Account("sessions", reconcile(nextSessions, { key: "id" }));
+  setMt2Account(
+    "deletedSessionIds",
+    reconcile([...new Set([sessionId, ...prevDeleted])].slice(0, 500)),
+  );
   if (lastRecordedSession()?.id === sessionId) {
     setLastRecordedSession(null);
   }
@@ -655,34 +663,34 @@ export function exportMt2Json(): void {
 }
 
 export function resetMt2Data(keyboardId?: string): void {
-  const prevDeleted = mt2Account.deletedSessionIds ?? [];
+  const prevDeleted = unwrap(mt2Account.deletedSessionIds) ?? [];
+  const currentSessions = unwrap(mt2Account.sessions);
   if (
     keyboardId !== undefined &&
     keyboardId.length > 0 &&
     keyboardId !== "all"
   ) {
-    const removedIds = mt2Account.sessions
+    const removedIds = currentSessions
       .filter((s) => s.keyboardId === keyboardId)
       .map((s) => s.id);
-    setMt2Account({
-      sessions: mt2Account.sessions.filter((s) => s.keyboardId !== keyboardId),
-      deletedSessionIds: [...new Set([...removedIds, ...prevDeleted])].slice(
-        0,
-        500,
-      ),
-    });
+    const nextSessions = currentSessions
+      .filter((s) => s.keyboardId !== keyboardId)
+      .map((s) => structuredClone(s));
+    setMt2Account("sessions", reconcile(nextSessions, { key: "id" }));
+    setMt2Account(
+      "deletedSessionIds",
+      reconcile([...new Set([...removedIds, ...prevDeleted])].slice(0, 500)),
+    );
     if (lastRecordedSession()?.keyboardId === keyboardId) {
       setLastRecordedSession(null);
     }
   } else {
-    const removedIds = mt2Account.sessions.map((s) => s.id);
-    setMt2Account({
-      sessions: [],
-      deletedSessionIds: [...new Set([...removedIds, ...prevDeleted])].slice(
-        0,
-        500,
-      ),
-    });
+    const removedIds = currentSessions.map((s) => s.id);
+    setMt2Account("sessions", reconcile([], { key: "id" }));
+    setMt2Account(
+      "deletedSessionIds",
+      reconcile([...new Set([...removedIds, ...prevDeleted])].slice(0, 500)),
+    );
     setLastRecordedSession(null);
   }
   persist();

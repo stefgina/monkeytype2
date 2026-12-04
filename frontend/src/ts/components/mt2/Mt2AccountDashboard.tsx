@@ -757,7 +757,13 @@ export function Mt2AccountDashboard(): JSXElement {
                           variant="text"
                           class="p-1 text-sub hover:text-error"
                           fa={{ icon: "fa-times" }}
-                          onClick={() => deleteSession(session.id)}
+                          balloon={{
+                            text: "Delete run & recalculate stats",
+                            position: "left",
+                          }}
+                          onClick={() => {
+                            deleteSession(session.id);
+                          }}
                         />
                       </td>
                     </tr>
