@@ -46,10 +46,25 @@ import { get as getTypingSpeedUnit } from "../../utils/typing-speed-units";
 import { Button } from "../common/Button";
 import { Fa } from "../common/Fa";
 import { HistogramChart } from "../pages/account/HistogramChart";
-import { HistoryChart } from "../pages/account/HistoryChart";
+import {
+  HistoryChart,
+  type HistoryKeyboardSeries,
+} from "../pages/account/HistoryChart";
 import { KeyboardHeatmap } from "./KeyboardHeatmap";
 import { KeyPerformanceChart } from "./KeyPerformanceChart";
 import { WeakestKeysCard } from "./WeakestKeysCard";
+
+/** Maximally distinct high-contrast colors for up to 8 keyboards on dark themes */
+const KEYBOARD_SERIES_PALETTE = [
+  "#e2b714", // gold (Monkeytype yellow)
+  "#38bdf8", // sky cyan
+  "#c084fc", // vivid purple
+  "#34d399", // emerald green
+  "#fb7185", // coral rose
+  "#fb923c", // bright orange
+  "#60a5fa", // cobalt blue
+  "#f472b6", // hot pink
+] as const;
 
 function toNormalizedResult(
   session: Mt2SessionRecord,
@@ -161,9 +176,88 @@ export function Mt2AccountDashboard(): JSXElement {
     });
   });
 
+  const keyboardColorMap = createMemo(() => {
+    const map = new Map<string, string>();
+    mt2Account.keyboards.forEach((kb, idx) => {
+      map.set(
+        kb.id,
+        KEYBOARD_SERIES_PALETTE[idx % KEYBOARD_SERIES_PALETTE.length] ??
+          "#e2b714",
+      );
+    });
+    return map;
+  });
+
+  const getKeyboardChartColor = (keyboardId: string): string =>
+    keyboardColorMap().get(keyboardId) ?? "#e2b714";
+
   /** Normalized results for Monkeytype's native HistoryChart & HistogramChart (descending by timestamp) */
   const normalizedResults = createMemo(() =>
     filteredSessions().map(toNormalizedResult),
+  );
+
+  /** Per-keyboard colored scatter points & rolling-10 curves when viewing "all keyboards" */
+  const historyKeyboardSeries = createMemo<HistoryKeyboardSeries | undefined>(
+    () => {
+      if (selectedKeyboardFilter() !== "all") return undefined;
+      const sessions = filteredSessions();
+      if (sessions.length === 0) return undefined;
+
+      const unit = typingSpeedUnit();
+      const colors = keyboardColorMap();
+      const pointColors: string[] = [];
+      const pointLabels: string[] = [];
+
+      // Collect indices per keyboard present in current filtered sessions
+      const indicesByKb = new Map<string, number[]>();
+      const kbNames = new Map<string, string>();
+
+      for (let i = 0; i < sessions.length; i += 1) {
+        const s = sessions[i];
+        if (s === undefined) continue;
+        const color = colors.get(s.keyboardId) ?? "#e2b714";
+        pointColors.push(color);
+        pointLabels.push(s.keyboardName);
+        kbNames.set(s.keyboardId, s.keyboardName);
+        const list = indicesByKb.get(s.keyboardId);
+        if (list !== undefined) {
+          list.push(i);
+        } else {
+          indicesByKb.set(s.keyboardId, [i]);
+        }
+      }
+
+      // Compute rolling-10 average curve per keyboard (sessions are newest-first, matching HistoryChart)
+      const perKeyboardCurves: HistoryKeyboardSeries["perKeyboardCurves"] = [];
+      for (const [kbId, idxs] of indicesByKb.entries()) {
+        const data: (number | null)[] = new Array<number | null>(
+          sessions.length,
+        ).fill(null);
+        // Rolling 10 over this keyboard's own chronological history (idxs is newest-first)
+        const kbWpms = idxs.map((idx) => unit.fromWpm(sessions[idx]?.wpm ?? 0));
+        for (let k = 0; k < idxs.length; k += 1) {
+          const slice = kbWpms.slice(k, Math.min(k + 10, kbWpms.length));
+          const avg =
+            slice.reduce((sum, v) => sum + v, 0) / Math.max(1, slice.length);
+          const targetIdx = idxs[k];
+          if (targetIdx !== undefined) {
+            data[targetIdx] = avg;
+          }
+        }
+        perKeyboardCurves.push({
+          id: kbId,
+          name: kbNames.get(kbId) ?? kbId,
+          color: colors.get(kbId) ?? "#e2b714",
+          data,
+        });
+      }
+
+      return {
+        pointColors,
+        pointLabels,
+        perKeyboardCurves,
+      };
+    },
   );
 
   const personalBests = createMemo(() =>
@@ -476,11 +570,27 @@ export function Mt2AccountDashboard(): JSXElement {
                       )}
                     >
                       <td class="px-3 py-2.5">
-                        <span class="text-sub">{item.keyboard.brand} → </span>
-                        <span
-                          class={cn(isSelected() ? "text-main" : "text-text")}
-                        >
-                          {item.keyboard.name}
+                        <span class="inline-flex items-center gap-2">
+                          <span
+                            class="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{
+                              "background-color": getKeyboardChartColor(
+                                item.keyboard.id,
+                              ),
+                            }}
+                          ></span>
+                          <span>
+                            <span class="text-sub">
+                              {item.keyboard.brand} →{" "}
+                            </span>
+                            <span
+                              class={cn(
+                                isSelected() ? "text-main" : "text-text",
+                              )}
+                            >
+                              {item.keyboard.name}
+                            </span>
+                          </span>
                         </span>
                       </td>
                       <td class="px-3 py-2.5 text-sub">
@@ -543,6 +653,7 @@ export function Mt2AccountDashboard(): JSXElement {
           results={normalizedResults()}
           beginAtZero={beginAtZero()}
           typingSpeedUnit={typingSpeedUnit()}
+          keyboardSeries={historyKeyboardSeries()}
         />
 
         {/* 2. Native Monkeytype HistogramChart (yellow WPM distribution) */}

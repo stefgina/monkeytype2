@@ -19,10 +19,23 @@ export type HistoryChartClickEvent = {
   index: number;
   _id: string;
 };
+
+export type HistoryKeyboardSeries = {
+  pointColors: string[];
+  pointLabels: string[];
+  perKeyboardCurves: {
+    id: string;
+    name: string;
+    color: string;
+    data: (number | null)[];
+  }[];
+};
+
 export function HistoryChart(props: {
   results: NormalizedLocalResult<Mode>[];
   beginAtZero: boolean;
   typingSpeedUnit: TypingSpeedUnitSettings;
+  keyboardSeries?: HistoryKeyboardSeries;
   onClick?: (event: HistoryChartClickEvent) => void;
 }): JSXElement {
   const formatAcc = (accuracy: number): string =>
@@ -62,13 +75,29 @@ export function HistoryChart(props: {
     const isAvg10 = getConfig.accountChart[2] === "on";
     const isAvg100 = getConfig.accountChart[3] === "on";
 
+    const hasKbSeries =
+      props.keyboardSeries !== undefined &&
+      props.keyboardSeries.pointColors.length === props.results.length;
+    const singleKbColor =
+      props.keyboardSeries?.perKeyboardCurves.length === 1
+        ? props.keyboardSeries.perKeyboardCurves[0]?.color
+        : undefined;
+    const hasMultiKbCurves =
+      props.keyboardSeries !== undefined &&
+      props.keyboardSeries.perKeyboardCurves.length > 1;
+
     return {
       wpm: {
         yAxisID: "wpm",
         fill: false,
         borderWidth: 0,
         hidden: !isSpeed,
-        pointBackgroundColor: wpmColors[colorIndex(isAvg10, isAvg100)],
+        pointBackgroundColor: hasKbSeries
+          ? props.keyboardSeries?.pointColors
+          : wpmColors[colorIndex(isAvg10, isAvg100)],
+        pointBorderColor: hasKbSeries
+          ? props.keyboardSeries?.pointColors
+          : undefined,
         order: 3,
       },
       wpmAvg10: {
@@ -76,8 +105,9 @@ export function HistoryChart(props: {
         fill: false,
         pointRadius: 0,
         pointHoverRadius: 0,
-        hidden: !isSpeed || !isAvg10,
-        borderColor: wpmColors[colorIndex(isAvg10, isAvg100) - 1],
+        hidden: !isSpeed || !isAvg10 || hasMultiKbCurves,
+        borderColor:
+          singleKbColor ?? wpmColors[colorIndex(isAvg10, isAvg100) - 1],
         order: 2,
       },
       wpmAvg100: {
@@ -86,7 +116,7 @@ export function HistoryChart(props: {
         pointRadius: 0,
         pointHoverRadius: 0,
         hidden: !isSpeed || !isAvg100,
-        borderColor: wpmColors[0],
+        borderColor: singleKbColor ?? wpmColors[0],
         order: 1,
       },
       acc: {
@@ -168,6 +198,25 @@ export function HistoryChart(props: {
                 data: movingAverage(acc(), 100),
                 ...datasetOptions().accAvg100,
               },
+              ...(props.keyboardSeries !== undefined &&
+              props.keyboardSeries.perKeyboardCurves.length > 1
+                ? props.keyboardSeries.perKeyboardCurves.map((curve) => ({
+                    label: curve.name,
+                    data: curve.data,
+                    yAxisID: "wpm",
+                    fill: false,
+                    spanGaps: true,
+                    pointRadius: 0,
+                    pointHoverRadius: 0,
+                    borderColor: curve.color,
+                    borderWidth: 2,
+                    tension: 0.25,
+                    hidden:
+                      getConfig.accountChart[0] !== "on" ||
+                      getConfig.accountChart[2] !== "on",
+                    order: 2,
+                  }))
+                : []),
             ],
           }}
           options={{
@@ -251,11 +300,8 @@ export function HistoryChart(props: {
                 },
                 filter: function (tooltipItem): boolean {
                   return (
-                    tooltipItem.datasetIndex !== 1 &&
-                    tooltipItem.datasetIndex !== 3 &&
-                    tooltipItem.datasetIndex !== 4 &&
-                    tooltipItem.datasetIndex !== 5 &&
-                    tooltipItem.datasetIndex !== 6
+                    tooltipItem.datasetIndex === 0 ||
+                    tooltipItem.datasetIndex === 2
                   );
                 },
                 callbacks: {
@@ -271,14 +317,13 @@ export function HistoryChart(props: {
                       return `error rate: ${formatAcc(100 - result.acc)}\nacc: ${formatAcc(result.acc)}`;
                     }
 
-                    let label =
-                      `${getConfig.typingSpeedUnit}: ${formatSpeed(result.wpm)}` +
-                      "\n" +
-                      `raw: ${formatSpeed(result.rawWpm)}` +
-                      "\n" +
-                      `acc: ${formatAcc(result.acc)}` +
-                      "\n\n" +
-                      `mode: ${result.mode} `;
+                    const kbLabel =
+                      props.keyboardSeries?.pointLabels[tooltipItem.dataIndex];
+                    const kbLine =
+                      kbLabel !== undefined && kbLabel.length > 0
+                        ? `\nkeyboard: ${kbLabel}`
+                        : "";
+                    let label = `${getConfig.typingSpeedUnit}: ${formatSpeed(result.wpm)}\nraw: ${formatSpeed(result.rawWpm)}\nacc: ${formatAcc(result.acc)}${kbLine}\n\nmode: ${result.mode} `;
 
                     if (result.mode === "time") {
                       label += result.mode2;
