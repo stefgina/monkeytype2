@@ -1,13 +1,10 @@
 import { format } from "date-fns/format";
-import { createSignal, JSXElement, Show } from "solid-js";
+import { JSXElement, Show } from "solid-js";
 
 import {
   lastSyncedAt,
-  resetMt2Password,
-  signInMt2WithEmail,
   signInMt2WithGoogle,
   signOutMt2Cloud,
-  signUpMt2WithEmail,
   syncError,
   syncMt2Now,
   syncStatus,
@@ -24,25 +21,6 @@ export function SyncModal(): JSXElement {
   const configured = () => isMt2CloudConfigured();
   const user = () => syncUser();
   const status = () => syncStatus();
-
-  const [authTab, setAuthTab] = createSignal<"signin" | "signup">("signin");
-  const [email, setEmail] = createSignal("");
-  const [password, setPassword] = createSignal("");
-  const [submitting, setSubmitting] = createSignal(false);
-
-  const handleEmailSubmit = (e: Event): void => {
-    e.preventDefault();
-    if (submitting()) return;
-    setSubmitting(true);
-    const fn = authTab() === "signup" ? signUpMt2WithEmail : signInMt2WithEmail;
-    void fn(email(), password()).then((ok) => {
-      setSubmitting(false);
-      if (ok) {
-        setPassword("");
-        hideModal("Mt2Sync");
-      }
-    });
-  };
 
   return (
     <AnimatedModal id="Mt2Sync" modalClass="max-w-md">
@@ -103,85 +81,6 @@ export function SyncModal(): JSXElement {
                     });
                   }}
                 />
-
-                <div class="flex items-center gap-3 text-xs text-sub">
-                  <div class="h-px flex-1 bg-sub-alt"></div>
-                  <span>or email</span>
-                  <div class="h-px flex-1 bg-sub-alt"></div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-1 rounded-(--roundness) bg-sub-alt p-1 text-xs">
-                  <Button
-                    variant="text"
-                    active={authTab() === "signin"}
-                    class="justify-center py-1 text-xs"
-                    text="sign in"
-                    onClick={() => setAuthTab("signin")}
-                  />
-                  <Button
-                    variant="text"
-                    active={authTab() === "signup"}
-                    class="justify-center py-1 text-xs"
-                    text="create account"
-                    onClick={() => setAuthTab("signup")}
-                  />
-                </div>
-
-                <form onSubmit={handleEmailSubmit} class="flex flex-col gap-2">
-                  <input
-                    type="email"
-                    required
-                    autocomplete="email"
-                    value={email()}
-                    onInput={(e) => setEmail(e.currentTarget.value)}
-                    placeholder="email"
-                    class="rounded-(--roundness) bg-sub-alt px-3 py-2 text-sm text-text outline-none focus:ring-1 focus:ring-main"
-                  />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    autocomplete={
-                      authTab() === "signup"
-                        ? "new-password"
-                        : "current-password"
-                    }
-                    value={password()}
-                    onInput={(e) => setPassword(e.currentTarget.value)}
-                    placeholder={
-                      authTab() === "signup"
-                        ? "password (min 6 chars)"
-                        : "password"
-                    }
-                    class="rounded-(--roundness) bg-sub-alt px-3 py-2 text-sm text-text outline-none focus:ring-1 focus:ring-main"
-                  />
-                  <Button
-                    type="submit"
-                    variant="button"
-                    class="mt-1 w-full justify-center py-2.5 text-sm"
-                    disabled={submitting()}
-                    text={
-                      submitting()
-                        ? "please wait..."
-                        : authTab() === "signup"
-                          ? "create account"
-                          : "sign in"
-                    }
-                  />
-                </form>
-
-                <Show when={authTab() === "signin"}>
-                  <div class="text-right">
-                    <Button
-                      variant="text"
-                      class="p-0 text-xs"
-                      text="forgot password?"
-                      onClick={() => {
-                        void resetMt2Password(email());
-                      }}
-                    />
-                  </div>
-                </Show>
 
                 <Show when={syncError()}>
                   {(err) => <p class="text-xs text-error">{err()}</p>}

@@ -60,9 +60,9 @@ export function AboutPage(): JSXElement {
           <br />
           monkeytype2 is completely ad-free and local-first — you can start
           typing immediately with everything saved in your browser (plus JSON
-          export anytime). Optionally sign in with Google or email to sync your
-          keyboards and scores across machines and register your personal bests
-          on the leaderboards.
+          export anytime). Optionally sign in with Google to sync your keyboards
+          and scores across machines and register your personal bests on the
+          leaderboards.
         </p>
       </section>
       <section>
@@ -158,8 +158,8 @@ export function AboutPage(): JSXElement {
 
           <dt class="col-1 mr-4">cloud sync</dt>
           <dd class="col-2">
-            - optional sign-in via Google or email &amp; password to sync your
-            keyboards and typing history across all your devices.
+            - optional sign-in with Google to sync your keyboards and typing
+            history across all your devices.
           </dd>
         </dl>
       </section>
