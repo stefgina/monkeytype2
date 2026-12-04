@@ -47,8 +47,8 @@ export function Nav(): JSXElement {
   };
 
   return (
-    <nav class={cn("z-5 flex w-full items-center justify-end gap-1 md:gap-2")}>
-      <div class="flex items-center gap-1 md:absolute md:left-1/2 md:-translate-x-1/2 md:gap-2">
+    <nav class={cn("z-5 flex w-full items-center gap-1 md:gap-2")}>
+      <div class="flex items-center gap-1 md:gap-2">
         <Button
           variant="text"
           fa={{

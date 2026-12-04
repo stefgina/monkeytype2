@@ -25,10 +25,37 @@ export function Logo(): JSXElement {
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="-680 -1030 300 180"
-        class={cn("h-full fill-[currentColor] text-main transition-colors", {
-          "text-sub": isFocusMode(),
-        })}
+        class={cn(
+          "h-full overflow-visible fill-[currentColor] text-main transition-colors",
+          {
+            "text-sub": isFocusMode(),
+          },
+        )}
       >
+        <defs>
+          <linearGradient id="mt2-logo-drip" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" style={{ "stop-color": "#7c3aed" }}></stop>
+            <stop offset="55%" style={{ "stop-color": "#a855f7" }}></stop>
+            <stop offset="100%" style={{ "stop-color": "#e879f9" }}></stop>
+          </linearGradient>
+        </defs>
+        <g
+          fill="url(#mt2-logo-drip)"
+          class={cn("transition-opacity duration-250", {
+            "opacity-35": isFocusMode(),
+          })}
+        >
+          {/* Left medium drip */}
+          <path d="M -628 -855 C -620 -855 -619 -842 -621 -826 C -623 -812 -618 -802 -611 -802 C -604 -802 -599 -812 -601 -826 C -603 -842 -602 -855 -594 -855 Z"></path>
+          {/* Center-left long drip */}
+          <path d="M -566 -855 C -556 -855 -555 -836 -558 -814 C -560 -797 -554 -786 -546 -786 C -538 -786 -532 -797 -534 -814 C -537 -836 -536 -855 -526 -855 Z"></path>
+          {/* Detached falling drop under center-left drip */}
+          <path d="M -546 -772 C -546 -772 -556 -757 -556 -750 C -556 -743.5 -551.5 -739 -546 -739 C -540.5 -739 -536 -743.5 -536 -750 C -536 -757 -546 -772 -546 -772 Z"></path>
+          {/* Right-ish short drip */}
+          <path d="M -478 -855 C -470 -855 -470 -844 -471 -832 C -472 -821 -468 -814 -462 -814 C -456 -814 -452 -821 -453 -832 C -454 -844 -454 -855 -446 -855 Z"></path>
+          {/* Far-right small bead */}
+          <path d="M -436 -855 C -431 -855 -431 -847 -432 -840 C -433 -834 -430 -829 -426 -829 C -422 -829 -419 -834 -420 -840 C -421 -847 -421 -855 -416 -855 Z"></path>
+        </g>
         <g>
           <path d="M -430 -910 L -430 -910 C -424.481 -910 -420 -905.519 -420 -900 L -420 -900 C -420 -894.481 -424.481 -890 -430 -890 L -430 -890 C -435.519 -890 -440 -894.481 -440 -900 L -440 -900 C -440 -905.519 -435.519 -910 -430 -910 Z"></path>
           <path d=" M -570 -910 L -510 -910 C -504.481 -910 -500 -905.519 -500 -900 L -500 -900 C -500 -894.481 -504.481 -890 -510 -890 L -570 -890 C -575.519 -890 -580 -894.481 -580 -900 L -580 -900 C -580 -905.519 -575.519 -910 -570 -910 Z "></path>

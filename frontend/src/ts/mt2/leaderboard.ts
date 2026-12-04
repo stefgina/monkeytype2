@@ -84,7 +84,7 @@ function getBucketId(
 
 function getDisplayName(): string {
   const custom = mt2Account.username.trim();
-  if (custom.length > 0 && custom !== "stefgina") {
+  if (custom.length > 0 && custom !== "stefgina" && custom !== "guest") {
     return custom.slice(0, 24);
   }
   const u = syncUser();

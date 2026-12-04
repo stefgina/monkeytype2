@@ -20,30 +20,83 @@ import type {
 
 const STORAGE_KEY = "monkeytype2_account_v1";
 
-const DEFAULT_KEYBOARDS: KeyboardSetup[] = [
-  {
-    id: "kb-kinesis-360",
-    name: "Advantage 360",
-    brand: "Kinesis",
-    formFactor: "split_columnar",
-    switchId: "gateron_brown",
-    switchName: "Gateron Brown",
-    switchColor: "#996642",
-    defaultLayout: "qwerty",
-    createdAt: Date.now(),
-  },
-  {
-    id: "kb-macbook-magic",
-    name: "Magic Keyboard",
-    brand: "Apple",
+function detectDefaultKeyboard(): KeyboardSetup {
+  const now = Date.now();
+  let platform = "";
+  if (typeof navigator !== "undefined") {
+    const navWithUad = navigator as Navigator & {
+      userAgentData?: { platform?: string };
+    };
+    platform = (
+      navWithUad.userAgentData?.platform ??
+      navigator.platform ??
+      navigator.userAgent ??
+      ""
+    ).toLowerCase();
+  }
+
+  if (platform.includes("mac") || platform.includes("darwin")) {
+    return {
+      id: "kb-default-mac",
+      name: "Mac Keyboard",
+      brand: "Apple",
+      formFactor: "staggered",
+      switchId: "apple_scissor",
+      switchName: "Apple Scissor",
+      switchColor: "#9ca3af",
+      defaultLayout: "qwerty",
+      createdAt: now,
+    };
+  }
+
+  if (platform.includes("win")) {
+    return {
+      id: "kb-default-windows",
+      name: "Standard Keyboard",
+      brand: "Windows",
+      formFactor: "staggered",
+      switchId: "laptop_membrane",
+      switchName: "Laptop / Scissor",
+      switchColor: "#71717a",
+      defaultLayout: "qwerty",
+      createdAt: now,
+    };
+  }
+
+  if (
+    platform.includes("linux") ||
+    platform.includes("x11") ||
+    platform.includes("cros")
+  ) {
+    return {
+      id: "kb-default-linux",
+      name: "Standard Keyboard",
+      brand: "Linux",
+      formFactor: "staggered",
+      switchId: "laptop_membrane",
+      switchName: "Laptop / Scissor",
+      switchColor: "#71717a",
+      defaultLayout: "qwerty",
+      createdAt: now,
+    };
+  }
+
+  return {
+    id: "kb-default",
+    name: "Keyboard",
+    brand: "Standard",
     formFactor: "staggered",
-    switchId: "apple_scissor",
-    switchName: "Apple Scissor",
-    switchColor: "#9ca3af",
+    switchId: "laptop_membrane",
+    switchName: "Laptop / Scissor",
+    switchColor: "#71717a",
     defaultLayout: "qwerty",
-    createdAt: Date.now(),
-  },
-];
+    createdAt: now,
+  };
+}
+
+function getDefaultKeyboards(): KeyboardSetup[] {
+  return [detectDefaultKeyboard()];
+}
 
 function clampKeyboardName(raw: string): string {
   return raw.trim().slice(0, MAX_KEYBOARD_NAME_LENGTH);
@@ -142,13 +195,14 @@ function hydrateKeyboard(
 }
 
 function createDefaultAccount(): Mt2AccountData {
+  const defaults = getDefaultKeyboards();
   return {
     version: 1,
-    username: "stefgina",
+    username: "guest",
     bio: "per-keyboard typing analytics",
-    activeKeyboardId: DEFAULT_KEYBOARDS[0]?.id ?? "kb-kinesis-360",
+    activeKeyboardId: defaults[0]?.id ?? "kb-default",
     activeLayout: "qwerty",
-    keyboards: DEFAULT_KEYBOARDS.map((k) => ({ ...k })),
+    keyboards: defaults,
     sessions: [],
     deletedKeyboardIds: [],
     deletedSessionIds: [],
@@ -163,7 +217,7 @@ function loadFromStorage(): Mt2AccountData {
     const keyboards =
       Array.isArray(parsed.keyboards) && parsed.keyboards.length > 0
         ? parsed.keyboards.map((k, idx) => hydrateKeyboard(k, idx))
-        : DEFAULT_KEYBOARDS.map((k) => ({ ...k }));
+        : getDefaultKeyboards();
     const matchedActive = keyboards.find(
       (k) => k.id === parsed.activeKeyboardId,
     );
@@ -173,7 +227,7 @@ function loadFromStorage(): Mt2AccountData {
       username:
         typeof parsed.username === "string" && parsed.username.trim().length > 0
           ? parsed.username
-          : "stefgina",
+          : "guest",
       bio:
         typeof parsed.bio === "string"
           ? parsed.bio
@@ -236,17 +290,8 @@ export function isKeyboardSelected(): boolean {
 export function getActiveKeyboard(): KeyboardSetup {
   return (
     mt2Account.keyboards.find((k) => k.id === mt2Account.activeKeyboardId) ??
-    mt2Account.keyboards[0] ?? {
-      id: "kb-kinesis-360",
-      name: "Advantage 360",
-      brand: "Kinesis",
-      formFactor: "split_columnar",
-      switchId: "gateron_brown",
-      switchName: "Gateron Brown",
-      switchColor: "#996642",
-      defaultLayout: "qwerty",
-      createdAt: 0,
-    }
+    mt2Account.keyboards[0] ??
+    detectDefaultKeyboard()
   );
 }
 
@@ -421,6 +466,28 @@ export function updateAccountProfile(username: string, bio: string): void {
     bio: bio.trim(),
   });
   persist();
+}
+
+export function getPreviousCategoryBestWpm(
+  completedEvent: CompletedResult,
+): number | null {
+  const kb = getActiveKeyboard();
+  let best: number | null = null;
+  for (const s of mt2Account.sessions) {
+    if (
+      s.keyboardId === kb.id &&
+      s.mode === completedEvent.mode &&
+      s.mode2 === completedEvent.mode2 &&
+      s.punctuation === completedEvent.punctuation &&
+      s.numbers === completedEvent.numbers &&
+      s.language === completedEvent.language
+    ) {
+      if (best === null || s.wpm > best) {
+        best = s.wpm;
+      }
+    }
+  }
+  return best;
 }
 
 export function recordCompletedTest(
@@ -627,7 +694,7 @@ export function mergeMt2AccountData(
 
   let mergedKeyboards = [...kbMap.values()];
   if (mergedKeyboards.length === 0) {
-    mergedKeyboards = DEFAULT_KEYBOARDS.map((k) => ({ ...k }));
+    mergedKeyboards = getDefaultKeyboards();
   }
 
   const sessMap = new Map<string, Mt2SessionRecord>();

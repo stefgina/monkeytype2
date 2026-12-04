@@ -1,6 +1,7 @@
 import { getLocalPB } from "../queries/user";
 import { submitSessionToLeaderboard } from "../mt2/leaderboard";
-import { recordCompletedTest } from "../mt2/store";
+import { getPreviousCategoryBestWpm, recordCompletedTest } from "../mt2/store";
+import { formatTypingSpeed } from "../utils/format";
 import {
   getRememberLazyMode,
   setRememberLazyMode,
@@ -109,7 +110,12 @@ import { tryCatch } from "@monkeytype/util/trycatch";
 import { captureSentryException } from "../integrations/sentry";
 import { showLoaderBar, hideLoaderBar } from "../states/loader-bar";
 import { canQuickRestart } from "../utils/quick-restart";
-import { ResultDetails, setResultState, setCrownType } from "../states/result";
+import {
+  ResultDetails,
+  setResultState,
+  setCrownType,
+  showCrown,
+} from "../states/result";
 import { blurInputElement } from "../input/input-element";
 import { debounce } from "throttle-debounce";
 import { setAccountButtonSpinner } from "../states/header";
@@ -852,6 +858,8 @@ function onResult({
   );
 
   // Record granular per-letter, per-hand, and per-keyboard analytics in monkeytype2 local account
+  let mt2Recorded = false;
+  let mt2PrevBestWpm: number | null = null;
   if (
     !malformed &&
     !bailedOut &&
@@ -859,7 +867,9 @@ function onResult({
     check !== "afk" &&
     ce.charStats[0] > 0
   ) {
+    mt2PrevBestWpm = getPreviousCategoryBestWpm(ce);
     const recorded = recordCompletedTest(ce, eventLog);
+    mt2Recorded = true;
     void submitSessionToLeaderboard(recorded);
   }
 
@@ -910,6 +920,23 @@ function onResult({
 
   const pbEligibility = getPbEligibility(completedEvent, dontSave);
   updateCrown(completedEvent, pbEligibility);
+  if (
+    mt2Recorded &&
+    !invalid &&
+    !isRepeated() &&
+    !details.tooShort &&
+    completedEvent.wpm > 0
+  ) {
+    if (mt2PrevBestWpm !== null && completedEvent.wpm > mt2PrevBestWpm) {
+      const diffText = formatTypingSpeed(completedEvent.wpm - mt2PrevBestWpm, {
+        showDecimalPlaces: true,
+      });
+      showCrown("normal", `+${diffText}`);
+      showConfetti();
+    } else if (mt2PrevBestWpm === null) {
+      showCrown("normal", "new pb");
+    }
+  }
   setResultState({
     details,
     tags: getResultTags(completedEvent, pbEligibility),

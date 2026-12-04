@@ -213,7 +213,8 @@ export function SyncModal(): JSXElement {
                     type="text"
                     maxLength={24}
                     value={
-                      mt2Account.username === "stefgina"
+                      mt2Account.username === "stefgina" ||
+                      mt2Account.username === "guest"
                         ? (u().displayName ?? u().email?.split("@")[0] ?? "")
                         : mt2Account.username
                     }
