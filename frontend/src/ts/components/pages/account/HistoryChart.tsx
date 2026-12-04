@@ -115,7 +115,7 @@ export function HistoryChart(props: {
         fill: false,
         pointRadius: 0,
         pointHoverRadius: 0,
-        hidden: !isSpeed || !isAvg100,
+        hidden: !isSpeed || !isAvg100 || hasMultiKbCurves,
         borderColor: singleKbColor ?? wpmColors[0],
         order: 1,
       },
