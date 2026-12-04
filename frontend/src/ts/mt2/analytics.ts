@@ -6,11 +6,13 @@ import type {
   HandMetrics,
   KeyboardSetup,
   KeyboardSummaryStats,
+  LatencyDistribution,
   LetterMetrics,
   Mt2LayoutId,
   Mt2SessionRecord,
   PersonalBestEntry,
   RawKeyAccumulator,
+  SequenceMetrics,
   SpaceMetrics,
 } from "./types";
 
@@ -124,21 +126,39 @@ export function mergeLetterStats(
   return merged;
 }
 
+function mergeDynamicStats(
+  target: Record<string, RawKeyAccumulator>,
+  source: Record<string, RawKeyAccumulator> | undefined,
+): void {
+  if (source === undefined) return;
+  for (const [key, delta] of Object.entries(source)) {
+    const existing = target[key];
+    target[key] =
+      existing === undefined ? { ...delta } : mergeAccumulator(existing, delta);
+  }
+}
+
 export function aggregateSessionKeyStats(
   sessions: readonly Mt2SessionRecord[],
 ): {
   letterStats: Record<string, RawKeyAccumulator>;
   spaceStats: RawKeyAccumulator;
+  patternStats: Record<string, RawKeyAccumulator>;
+  wordStats: Record<string, RawKeyAccumulator>;
 } {
   let letterStats = createEmptyLetterStats();
   let spaceStats = createEmptyAccumulator();
+  const patternStats: Record<string, RawKeyAccumulator> = {};
+  const wordStats: Record<string, RawKeyAccumulator> = {};
 
   for (const session of sessions) {
     letterStats = mergeLetterStats(letterStats, session.letterStats);
     spaceStats = mergeAccumulator(spaceStats, session.spaceStats);
+    mergeDynamicStats(patternStats, session.patternStats);
+    mergeDynamicStats(wordStats, session.wordStats);
   }
 
-  return { letterStats, spaceStats };
+  return { letterStats, spaceStats, patternStats, wordStats };
 }
 
 export function latencyToWpm(avgLatencyMs: number | null): number | null {
@@ -152,19 +172,67 @@ export function computeAccuracy(hits: number, misses: number): number | null {
   return (hits / total) * 100;
 }
 
+function normalizePatternChar(char: string | undefined): string | null {
+  if (char?.length !== 1) return null;
+  const lower = char.toLowerCase();
+  return lower >= "a" && lower <= "z" ? lower : null;
+}
+
+function normalizeTrackedWord(raw: string): string | null {
+  const cleaned = raw.trim().toLowerCase();
+  if (cleaned.length < 2) return null;
+  return cleaned;
+}
+
 /**
- * Extracts granular per-letter (a-z) and spacebar (thumb) hit/miss/latency
- * accumulators directly from Monkeytype's high-precision EventLog.
+ * Extracts granular per-letter (a-z), spacebar (thumb), overlapping 2-letter
+ * pattern (bigram), and per-word hit/miss/latency accumulators directly from
+ * Monkeytype's high-precision EventLog.
  */
 export function extractKeystrokeStatsFromEventLog(eventLog: EventLog): {
   letterStats: Record<string, RawKeyAccumulator>;
   spaceStats: RawKeyAccumulator;
+  patternStats: Record<string, RawKeyAccumulator>;
+  wordStats: Record<string, RawKeyAccumulator>;
 } {
   const letterStats = createEmptyLetterStats();
   const spaceStats = createEmptyAccumulator();
+  const patternStats: Record<string, RawKeyAccumulator> = {};
+  const wordStats: Record<string, RawKeyAccumulator> = {};
+
+  type WordInstance = {
+    word: string;
+    correctChars: number;
+    misses: number;
+    totalLatencyMs: number;
+    latencyCount: number;
+  };
+  const wordInstances = new Map<number, WordInstance>();
 
   let lastValidTimeMs: number | null = null;
+  let lastValidWordIndex: number | null = null;
+  let lastValidCharIndex: number | null = null;
   const targetWords = eventLog.context.targetWords;
+
+  const getWordInstance = (
+    wordIndex: number,
+    targetWord: string,
+  ): WordInstance | null => {
+    const normalized = normalizeTrackedWord(targetWord);
+    if (normalized === null) return null;
+    let inst = wordInstances.get(wordIndex);
+    if (inst === undefined) {
+      inst = {
+        word: normalized,
+        correctChars: 0,
+        misses: 0,
+        totalLatencyMs: 0,
+        latencyCount: 0,
+      };
+      wordInstances.set(wordIndex, inst);
+    }
+    return inst;
+  };
 
   for (const event of eventLog.events) {
     if (event.type !== "input") continue;
@@ -186,6 +254,8 @@ export function extractKeystrokeStatsFromEventLog(eventLog: EventLog): {
         }
       }
       lastValidTimeMs = timestamp;
+      lastValidWordIndex = null;
+      lastValidCharIndex = null;
       continue;
     }
 
@@ -194,32 +264,67 @@ export function extractKeystrokeStatsFromEventLog(eventLog: EventLog): {
 
     // For normal single-character typing, compare against expected char at charIndex
     const expected = targetWord[data.charIndex];
+    const prevExpected =
+      data.charIndex > 0 ? targetWord[data.charIndex - 1] : undefined;
+    const prevLetter = normalizePatternChar(prevExpected);
+    const currLetter = normalizePatternChar(expected);
+    const bigram =
+      prevLetter !== null && currLetter !== null
+        ? `${prevLetter}${currLetter}`
+        : null;
 
     if (data.correct) {
       const rawChar = expected ?? typed[0] ?? "";
       const tracked = normalizeTrackedKey(rawChar);
+      const delta =
+        lastValidTimeMs !== null ? timestamp - lastValidTimeMs : null;
+      const validDelta =
+        delta !== null && delta > 0 && delta <= MAX_RECORDABLE_LATENCY_MS
+          ? delta
+          : null;
+
       if (tracked !== null) {
         const acc = letterStats[tracked] ?? createEmptyAccumulator();
         acc.hits += 1;
-        if (lastValidTimeMs !== null) {
-          const delta = timestamp - lastValidTimeMs;
-          if (delta > 0 && delta <= MAX_RECORDABLE_LATENCY_MS) {
-            acc.totalLatencyMs += delta;
-            acc.latencyCount += 1;
-          }
+        if (validDelta !== null) {
+          acc.totalLatencyMs += validDelta;
+          acc.latencyCount += 1;
         }
         letterStats[tracked] = acc;
       } else if (rawChar === " ") {
         spaceStats.hits += 1;
-        if (lastValidTimeMs !== null) {
-          const delta = timestamp - lastValidTimeMs;
-          if (delta > 0 && delta <= MAX_RECORDABLE_LATENCY_MS) {
-            spaceStats.totalLatencyMs += delta;
-            spaceStats.latencyCount += 1;
-          }
+        if (validDelta !== null) {
+          spaceStats.totalLatencyMs += validDelta;
+          spaceStats.latencyCount += 1;
         }
       }
+
+      if (bigram !== null) {
+        const pAcc = patternStats[bigram] ?? createEmptyAccumulator();
+        pAcc.hits += 1;
+        if (
+          validDelta !== null &&
+          lastValidWordIndex === data.wordIndex &&
+          lastValidCharIndex === data.charIndex - 1
+        ) {
+          pAcc.totalLatencyMs += validDelta;
+          pAcc.latencyCount += 1;
+        }
+        patternStats[bigram] = pAcc;
+      }
+
+      const wInst = getWordInstance(data.wordIndex, targetWord);
+      if (wInst !== null) {
+        wInst.correctChars += 1;
+        if (validDelta !== null) {
+          wInst.totalLatencyMs += validDelta;
+          wInst.latencyCount += 1;
+        }
+      }
+
       lastValidTimeMs = timestamp;
+      lastValidWordIndex = data.wordIndex;
+      lastValidCharIndex = data.charIndex;
     } else if (expected !== undefined) {
       const trackedExpected = normalizeTrackedKey(expected);
       if (trackedExpected !== null) {
@@ -229,20 +334,141 @@ export function extractKeystrokeStatsFromEventLog(eventLog: EventLog): {
       } else if (expected === " ") {
         spaceStats.misses += 1;
       }
+
+      if (bigram !== null) {
+        const pAcc = patternStats[bigram] ?? createEmptyAccumulator();
+        pAcc.misses += 1;
+        patternStats[bigram] = pAcc;
+      }
+
+      const wInst = getWordInstance(data.wordIndex, targetWord);
+      if (wInst !== null) {
+        wInst.misses += 1;
+      }
     }
   }
 
-  return { letterStats, spaceStats };
+  for (const inst of wordInstances.values()) {
+    if (inst.correctChars === 0 && inst.misses === 0) continue;
+    const acc = wordStats[inst.word] ?? createEmptyAccumulator();
+    if (inst.misses > 0) {
+      acc.misses += 1;
+    } else {
+      acc.hits += 1;
+    }
+    acc.totalLatencyMs += inst.totalLatencyMs;
+    acc.latencyCount += inst.latencyCount;
+    wordStats[inst.word] = acc;
+  }
+
+  return { letterStats, spaceStats, patternStats, wordStats };
+}
+
+function computeSequenceAnalytics(
+  statsMap: Record<string, RawKeyAccumulator> | undefined,
+  slowZThreshold: number,
+  maxExpanded = 15,
+): {
+  slowest: SequenceMetrics[];
+  statisticallySlow: SequenceMetrics[];
+  mostMissed: SequenceMetrics[];
+  allMissed: SequenceMetrics[];
+  distribution: LatencyDistribution | null;
+} {
+  if (statsMap === undefined) {
+    return {
+      slowest: [],
+      statisticallySlow: [],
+      mostMissed: [],
+      allMissed: [],
+      distribution: null,
+    };
+  }
+
+  const items: SequenceMetrics[] = Object.entries(statsMap).map(
+    ([text, raw]) => {
+      const avgLatencyMs =
+        raw.latencyCount > 0 ? raw.totalLatencyMs / raw.latencyCount : null;
+      return {
+        text,
+        hits: raw.hits,
+        misses: raw.misses,
+        totalLatencyMs: raw.totalLatencyMs,
+        latencyCount: raw.latencyCount,
+        avgLatencyMs,
+        wpm: latencyToWpm(avgLatencyMs),
+        accuracy: computeAccuracy(raw.hits, raw.misses),
+        zScore: null,
+      };
+    },
+  );
+
+  const allSampled = items.filter(
+    (m) => m.avgLatencyMs !== null && m.latencyCount > 0,
+  );
+  // Prefer repeated samples (>= 2) when enough data exists so a single random pause doesn't dominate
+  const repeatedSampled = allSampled.filter((m) => m.latencyCount >= 2);
+  const sampled = repeatedSampled.length >= 6 ? repeatedSampled : allSampled;
+
+  let distribution: LatencyDistribution | null = null;
+  if (sampled.length >= 2) {
+    const latencies = sampled.map((m) => m.avgLatencyMs ?? 0);
+    const meanMs = latencies.reduce((sum, v) => sum + v, 0) / latencies.length;
+    const variance =
+      latencies.reduce((sum, v) => sum + (v - meanMs) ** 2, 0) /
+      latencies.length;
+    const stdDevMs = Math.sqrt(variance);
+    const thresholdMs = meanMs + slowZThreshold * stdDevMs;
+    distribution = { meanMs, stdDevMs, thresholdMs };
+
+    for (const item of sampled) {
+      item.zScore =
+        stdDevMs > 0 ? ((item.avgLatencyMs ?? meanMs) - meanMs) / stdDevMs : 0;
+    }
+  }
+
+  const sortedBySlowest = [...sampled].sort(
+    (a, b) => (b.avgLatencyMs ?? 0) - (a.avgLatencyMs ?? 0),
+  );
+  const slowest = sortedBySlowest.slice(0, 3);
+
+  const outlierSlow =
+    distribution !== null && distribution.stdDevMs > 0
+      ? sortedBySlowest
+          .filter((m) => (m.zScore ?? 0) >= slowZThreshold)
+          .slice(0, maxExpanded)
+      : [];
+  const statisticallySlow =
+    outlierSlow.length > slowest.length ? outlierSlow : slowest;
+
+  const allMissed = items
+    .filter((m) => m.misses > 0)
+    .sort((a, b) => {
+      if (b.misses !== a.misses) return b.misses - a.misses;
+      return (a.accuracy ?? 100) - (b.accuracy ?? 100);
+    })
+    .slice(0, maxExpanded);
+  const mostMissed = allMissed.slice(0, 3);
+
+  return {
+    slowest,
+    statisticallySlow,
+    mostMissed,
+    allMissed,
+    distribution,
+  };
 }
 
 /**
  * Computes full per-letter, per-hand (touch-typing for the chosen layout),
- * hand balance ratio, thumb spacebar, and weakest keys metrics.
+ * hand balance ratio, thumb spacebar, weakest keys, patterns, and words metrics.
  */
 export function computeAnalytics(
   letterStats: Record<string, RawKeyAccumulator>,
   spaceStats: RawKeyAccumulator,
   layoutId: Mt2LayoutId = "qwerty",
+  patternStats?: Record<string, RawKeyAccumulator>,
+  wordStats?: Record<string, RawKeyAccumulator>,
 ): ComputedAnalytics {
   const layout = getMt2Layout(layoutId);
   const leftSet = new Set(layout.leftKeys);
@@ -439,6 +665,12 @@ export function computeAnalytics(
   const overallAvgLatencyMs =
     totalLetterCount > 0 ? totalLetterLatency / totalLetterCount : null;
 
+  const patternAnalytics = computeSequenceAnalytics(
+    patternStats,
+    SLOW_Z_THRESHOLD,
+  );
+  const wordAnalytics = computeSequenceAnalytics(wordStats, SLOW_Z_THRESHOLD);
+
   return {
     layoutId,
     letters,
@@ -451,6 +683,16 @@ export function computeAnalytics(
     mostMissedKeys,
     allMissedKeys,
     latencyDistribution,
+    slowestPatterns: patternAnalytics.slowest,
+    statisticallySlowPatterns: patternAnalytics.statisticallySlow,
+    mostMissedPatterns: patternAnalytics.mostMissed,
+    allMissedPatterns: patternAnalytics.allMissed,
+    patternLatencyDistribution: patternAnalytics.distribution,
+    slowestWords: wordAnalytics.slowest,
+    statisticallySlowWords: wordAnalytics.statisticallySlow,
+    mostMissedWords: wordAnalytics.mostMissed,
+    allMissedWords: wordAnalytics.allMissed,
+    wordLatencyDistribution: wordAnalytics.distribution,
     overallAvgLatencyMs,
     overallLetterWpm: latencyToWpm(overallAvgLatencyMs),
   };

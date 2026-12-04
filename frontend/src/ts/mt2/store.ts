@@ -522,9 +522,15 @@ export function recordCompletedTest(
 ): Mt2SessionRecord {
   const kb = getActiveKeyboard();
   const layout = kb.defaultLayout;
-  const { letterStats, spaceStats } =
+  const { letterStats, spaceStats, patternStats, wordStats } =
     extractKeystrokeStatsFromEventLog(eventLog);
-  const analytics = computeAnalytics(letterStats, spaceStats, layout);
+  const analytics = computeAnalytics(
+    letterStats,
+    spaceStats,
+    layout,
+    patternStats,
+    wordStats,
+  );
 
   const session: Mt2SessionRecord = {
     id: `sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -568,6 +574,8 @@ export function recordCompletedTest(
     rightSharePct: analytics.handBalance.rightSharePct,
     letterStats,
     spaceStats,
+    patternStats,
+    wordStats,
   };
 
   setMt2Account("sessions", [session, ...mt2Account.sessions]);

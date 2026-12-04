@@ -56,15 +56,34 @@ export function PostTestAnalyticsPanel(props: {
     const layoutId = activeKeyboard().defaultLayout;
 
     if (currentScope === "session") {
-      const { letterStats, spaceStats } = sessionStats();
-      return computeAnalytics(letterStats, spaceStats, layoutId);
+      const { letterStats, spaceStats, patternStats, wordStats } =
+        sessionStats();
+      return computeAnalytics(
+        letterStats,
+        spaceStats,
+        layoutId,
+        patternStats,
+        wordStats,
+      );
     }
     if (currentScope === "keyboard") {
       const agg = aggregateSessionKeyStats(keyboardSessions());
-      return computeAnalytics(agg.letterStats, agg.spaceStats, layoutId);
+      return computeAnalytics(
+        agg.letterStats,
+        agg.spaceStats,
+        layoutId,
+        agg.patternStats,
+        agg.wordStats,
+      );
     }
     const agg = aggregateSessionKeyStats(mt2Account.sessions);
-    return computeAnalytics(agg.letterStats, agg.spaceStats, layoutId);
+    return computeAnalytics(
+      agg.letterStats,
+      agg.spaceStats,
+      layoutId,
+      agg.patternStats,
+      agg.wordStats,
+    );
   });
 
   return (

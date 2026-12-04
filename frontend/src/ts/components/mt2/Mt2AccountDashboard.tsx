@@ -214,6 +214,8 @@ export function Mt2AccountDashboard(): JSXElement {
       agg.letterStats,
       agg.spaceStats,
       heatmapKeyboard().defaultLayout,
+      agg.patternStats,
+      agg.wordStats,
     );
   });
 

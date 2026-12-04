@@ -91,6 +91,18 @@ export type LatencyDistribution = {
   thresholdMs: number;
 };
 
+export type SequenceMetrics = {
+  text: string;
+  hits: number;
+  misses: number;
+  totalLatencyMs: number;
+  latencyCount: number;
+  avgLatencyMs: number | null;
+  wpm: number | null;
+  accuracy: number | null;
+  zScore: number | null;
+};
+
 export type ComputedAnalytics = {
   layoutId: Mt2LayoutId;
   letters: Record<string, LetterMetrics>;
@@ -105,6 +117,16 @@ export type ComputedAnalytics = {
   /** All keys with >= 1 miss, sorted by misses descending */
   allMissedKeys: LetterMetrics[];
   latencyDistribution: LatencyDistribution | null;
+  slowestPatterns: SequenceMetrics[];
+  statisticallySlowPatterns: SequenceMetrics[];
+  mostMissedPatterns: SequenceMetrics[];
+  allMissedPatterns: SequenceMetrics[];
+  patternLatencyDistribution: LatencyDistribution | null;
+  slowestWords: SequenceMetrics[];
+  statisticallySlowWords: SequenceMetrics[];
+  mostMissedWords: SequenceMetrics[];
+  allMissedWords: SequenceMetrics[];
+  wordLatencyDistribution: LatencyDistribution | null;
   overallAvgLatencyMs: number | null;
   overallLetterWpm: number | null;
 };
@@ -134,6 +156,8 @@ export type Mt2SessionRecord = {
   rightSharePct: number;
   letterStats: Record<string, RawKeyAccumulator>;
   spaceStats: RawKeyAccumulator;
+  patternStats?: Record<string, RawKeyAccumulator>;
+  wordStats?: Record<string, RawKeyAccumulator>;
   updatedAt?: number;
 };
 
