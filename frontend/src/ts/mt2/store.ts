@@ -209,23 +209,45 @@ function createDefaultAccount(): Mt2AccountData {
   };
 }
 
+function isUntouchedLegacyDefaults(
+  keyboards: KeyboardSetup[],
+  sessions: Mt2SessionRecord[],
+): boolean {
+  if (sessions.length > 0) return false;
+  if (keyboards.length !== 2) return false;
+  const ids = new Set(keyboards.map((k) => k.id));
+  if (!ids.has("kb-kinesis-360") || !ids.has("kb-macbook-magic")) return false;
+  return keyboards.every((k) => k.updatedAt === undefined);
+}
+
 function loadFromStorage(): Mt2AccountData {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === null || raw.length === 0) return createDefaultAccount();
     const parsed = JSON.parse(raw) as Partial<Mt2AccountData>;
-    const keyboards =
+    const sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+    const hydratedKeyboards =
       Array.isArray(parsed.keyboards) && parsed.keyboards.length > 0
         ? parsed.keyboards.map((k, idx) => hydrateKeyboard(k, idx))
         : getDefaultKeyboards();
-    const matchedActive = keyboards.find(
-      (k) => k.id === parsed.activeKeyboardId,
-    );
 
-    return {
+    const migratedLegacy = isUntouchedLegacyDefaults(
+      hydratedKeyboards,
+      sessions,
+    );
+    const keyboards = migratedLegacy
+      ? getDefaultKeyboards()
+      : hydratedKeyboards;
+    const matchedActive = migratedLegacy
+      ? keyboards[0]
+      : keyboards.find((k) => k.id === parsed.activeKeyboardId);
+
+    const result: Mt2AccountData = {
       version: 1,
       username:
-        typeof parsed.username === "string" && parsed.username.trim().length > 0
+        typeof parsed.username === "string" &&
+        parsed.username.trim().length > 0 &&
+        !(migratedLegacy && parsed.username === "stefgina")
           ? parsed.username
           : "guest",
       bio:
@@ -235,7 +257,7 @@ function loadFromStorage(): Mt2AccountData {
       activeKeyboardId: matchedActive?.id ?? "",
       activeLayout: matchedActive?.defaultLayout ?? "qwerty",
       keyboards,
-      sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
+      sessions,
       deletedKeyboardIds: Array.isArray(parsed.deletedKeyboardIds)
         ? parsed.deletedKeyboardIds
         : [],
@@ -243,6 +265,10 @@ function loadFromStorage(): Mt2AccountData {
         ? parsed.deletedSessionIds
         : [],
     };
+    if (migratedLegacy) {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(result));
+    }
+    return result;
   } catch {
     return createDefaultAccount();
   }

@@ -53,17 +53,17 @@ export function KeyboardSetupModal(): JSXElement {
   const [selectedIndex, setSelectedIndex] = createSignal(0);
   const [editingId, setEditingId] = createSignal<string | null>(null);
 
-  const [brand, setBrand] = createSignal("Kinesis");
-  const [name, setName] = createSignal("Advantage 360");
+  const [brand, setBrand] = createSignal("Custom");
+  const [name, setName] = createSignal("");
   const [formFactor, setFormFactor] =
-    createSignal<KeyboardFormFactor>("split_columnar");
-  const [switchId, setSwitchId] = createSignal("gateron_brown");
-  const [switchName, setSwitchName] = createSignal("Gateron Brown");
-  const [switchColor, setSwitchColor] = createSignal("#996642");
+    createSignal<KeyboardFormFactor>("staggered");
+  const [switchId, setSwitchId] = createSignal("laptop_membrane");
+  const [switchName, setSwitchName] = createSignal("Laptop / Scissor");
+  const [switchColor, setSwitchColor] = createSignal("#71717a");
   const [layout, setLayout] = createSignal<Mt2LayoutId>("qwerty");
 
   const [isCustomBrand, setIsCustomBrand] = createSignal(false);
-  const [isCustomModel, setIsCustomModel] = createSignal(false);
+  const [isCustomModel, setIsCustomModel] = createSignal(true);
   const [isCustomSwitch, setIsCustomSwitch] = createSignal(false);
   const [switchQuery, setSwitchQuery] = createSignal("");
 
@@ -89,15 +89,15 @@ export function KeyboardSetupModal(): JSXElement {
 
   const resetForm = (): void => {
     setEditingId(null);
-    setBrand("Kinesis");
-    setName("Advantage 360");
-    setFormFactor("split_columnar");
-    setSwitchId("gateron_brown");
-    setSwitchName("Gateron Brown");
-    setSwitchColor("#996642");
+    setBrand("Custom");
+    setName("");
+    setFormFactor("staggered");
+    setSwitchId("laptop_membrane");
+    setSwitchName("Laptop / Scissor");
+    setSwitchColor("#71717a");
     setLayout("qwerty");
     setIsCustomBrand(false);
-    setIsCustomModel(false);
+    setIsCustomModel(true);
     setIsCustomSwitch(false);
     setSwitchQuery("");
   };
