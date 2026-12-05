@@ -8,6 +8,7 @@ import { getConfig } from "../../../config/store";
 import { createEffectOn } from "../../../hooks/effects";
 import { useRefWithUtils } from "../../../hooks/useRefWithUtils";
 import { openKeyboardSetupModal } from "../../../mt2/modal-state";
+import { practiceMode, togglePracticeMode } from "../../../mt2/practice-mode";
 import { getActiveKeyboard, isKeyboardSelected } from "../../../mt2/store";
 import { showModal } from "../../../states/modals";
 import { isFocusMode } from "../../../states/test";
@@ -36,19 +37,45 @@ export function TestConfig(): JSXElement {
       <div
         class={cn(
           variables,
-          "group relative mb-8 hidden w-max grid-cols-[auto_auto_auto] justify-center place-self-center [font-size:var(--font-size)] md:grid",
-          "mx-auto transition-opacity duration-125",
+          "mx-auto mb-8 hidden flex-col items-center gap-2 transition-opacity duration-125 md:flex",
           isFocusMode() || isTestFinished()
             ? "pointer-events-none opacity-0"
             : "",
         )}
         data-ui-element="testConfig"
       >
-        <PuncAndNum />
-        <Mode />
-        <Mode2 />
+        <div class="group relative grid w-max grid-cols-[auto_auto_auto] justify-center [font-size:var(--font-size)]">
+          <PuncAndNum />
+          <Mode />
+          <Mode2 />
+        </div>
+        <div
+          class={cn(
+            cardClass,
+            "flex w-max items-center [font-size:var(--font-size)]",
+          )}
+        >
+          <TCButton
+            fa={{ icon: "fa-bullseye" }}
+            text="self improvement"
+            active={practiceMode() === "self_improvement"}
+            onClick={() => {
+              togglePracticeMode("self_improvement");
+              void restartTest();
+            }}
+          />
+          <TCButton
+            fa={{ icon: "fa-dumbbell" }}
+            text="training"
+            active={practiceMode() === "training"}
+            onClick={() => {
+              togglePracticeMode("training");
+              void restartTest();
+            }}
+          />
+        </div>
       </div>
-      <div class="mx-auto flex items-center justify-center gap-2 md:hidden">
+      <div class="mx-auto flex flex-wrap items-center justify-center gap-2 md:hidden">
         <Button
           class="flex place-self-center px-4 py-2"
           variant="button"
@@ -69,6 +96,28 @@ export function TestConfig(): JSXElement {
               : "keyboard"}
           </span>
         </Button>
+        <Button
+          class="flex place-self-center px-4 py-2"
+          variant="button"
+          active={practiceMode() === "self_improvement"}
+          onClick={() => {
+            togglePracticeMode("self_improvement");
+            void restartTest();
+          }}
+          text="self improvement"
+          fa={{ icon: "fa-bullseye" }}
+        />
+        <Button
+          class="flex place-self-center px-4 py-2"
+          variant="button"
+          active={practiceMode() === "training"}
+          onClick={() => {
+            togglePracticeMode("training");
+            void restartTest();
+          }}
+          text="training"
+          fa={{ icon: "fa-dumbbell" }}
+        />
         <Button
           class="flex place-self-center px-4 py-2"
           variant="button"

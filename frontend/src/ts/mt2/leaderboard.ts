@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -183,13 +184,18 @@ export async function submitSessionToLeaderboard(
   }
 }
 
-export async function syncAllPersonalBestsToLeaderboard(
-  forceUpdateName = false,
-): Promise<void> {
-  const user = syncUser();
-  if (user === null) return;
+const ALL_FORM_FACTORS: readonly KeyboardFormFactor[] = [
+  "staggered",
+  "split_columnar",
+  "split_staggered",
+  "ortholinear",
+  "alice",
+];
 
-  const displayName = getDisplayName();
+function computeBestByBucket(
+  uid: string,
+  displayName: string,
+): Map<string, Mt2LeaderboardEntry> {
   const bestByBucket = new Map<string, Mt2LeaderboardEntry>();
 
   for (const session of mt2Account.sessions) {
@@ -206,7 +212,7 @@ export async function syncAllPersonalBestsToLeaderboard(
     );
     if (matched === undefined) continue;
 
-    const entry = buildEntryFromSession(user.uid, displayName, session);
+    const entry = buildEntryFromSession(uid, displayName, session);
     const overallBucket = getBucketId(matched.key, "all");
     const catBucket = getBucketId(matched.key, entry.formFactor);
 
@@ -218,6 +224,17 @@ export async function syncAllPersonalBestsToLeaderboard(
     }
   }
 
+  return bestByBucket;
+}
+
+export async function syncAllPersonalBestsToLeaderboard(
+  forceUpdateName = false,
+): Promise<void> {
+  const user = syncUser();
+  if (user === null) return;
+
+  const bestByBucket = computeBestByBucket(user.uid, getDisplayName());
+
   try {
     await Promise.all(
       [...bestByBucket.entries()].map(async ([bucketId, entry]) =>
@@ -226,6 +243,44 @@ export async function syncAllPersonalBestsToLeaderboard(
     );
   } catch (e) {
     console.warn("Leaderboard full PB sync failed:", e);
+  }
+}
+
+/**
+ * Full authoritative reconciliation of the signed-in user's leaderboard entries:
+ * overwrites every bucket with the true current PB (including lower WPM or
+ * reassigned keyboard/form-factor) and deletes entries from buckets where the
+ * user no longer has any qualifying run.
+ */
+export async function reconcileAllLeaderboardEntries(): Promise<void> {
+  const user = syncUser();
+  if (user === null) return;
+  const db = getDb();
+  if (db === null) return;
+
+  const bestByBucket = computeBestByBucket(user.uid, getDisplayName());
+  const allBucketIds: string[] = [];
+  for (const m of LEADERBOARD_MODES) {
+    allBucketIds.push(getBucketId(m.key, "all"));
+    for (const ff of ALL_FORM_FACTORS) {
+      allBucketIds.push(getBucketId(m.key, ff));
+    }
+  }
+
+  try {
+    await Promise.all(
+      allBucketIds.map(async (bucketId) => {
+        const ref = doc(db, "leaderboards", bucketId, "entries", user.uid);
+        const target = bestByBucket.get(bucketId);
+        if (target !== undefined) {
+          await setDoc(ref, target);
+        } else {
+          await deleteDoc(ref);
+        }
+      }),
+    );
+  } catch (e) {
+    console.warn("Leaderboard reconciliation failed:", e);
   }
 }
 

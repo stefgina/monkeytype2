@@ -5,6 +5,7 @@ import { JSXElement, Match, onMount, Show, Switch } from "solid-js";
 import { isAuthenticated } from "../../../../auth/state";
 import { getConfig } from "../../../../config/store";
 import { useRefWithUtils } from "../../../../hooks/useRefWithUtils";
+import { practiceMode } from "../../../../mt2/practice-mode";
 import { getUserData } from "../../../../queries/user";
 import { getAdBlock, getCookieBlocker } from "../../../../states/ads";
 import { getIsScreenshotting } from "../../../../states/core";
@@ -125,10 +126,24 @@ function LoginPrompt(): JSXElement {
   return (
     <Show when={!isAuthenticated() && !getIsScreenshotting()}>
       <div class="mb-4 text-center text-xs text-sub">
-        Saved locally in your browser ·{" "}
-        <Link to="/account" tabIndex={-1} class="text-main underline">
-          view keyboard stats
-        </Link>
+        <Show
+          when={practiceMode() === "off"}
+          fallback={
+            <span>
+              <span class="text-main">
+                {practiceMode() === "self_improvement"
+                  ? "self improvement"
+                  : "training"}
+              </span>{" "}
+              · not recorded in stats or leaderboard
+            </span>
+          }
+        >
+          Saved locally in your browser ·{" "}
+          <Link to="/account" tabIndex={-1} class="text-main underline">
+            view keyboard stats
+          </Link>
+        </Show>
       </div>
     </Show>
   );

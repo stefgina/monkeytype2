@@ -1,5 +1,6 @@
 import { getLocalPB } from "../queries/user";
 import { submitSessionToLeaderboard } from "../mt2/leaderboard";
+import { isUnscoredPracticeMode } from "../mt2/practice-mode";
 import { getPreviousCategoryBestWpm, recordCompletedTest } from "../mt2/store";
 import { formatTypingSpeed } from "../utils/format";
 import {
@@ -858,9 +859,12 @@ function onResult({
   );
 
   // Record granular per-letter, per-hand, and per-keyboard analytics in monkeytype2 local account
+  // Skip all score/stat/leaderboard recording during self improvement or training runs
+  const isPracticeRun = isUnscoredPracticeMode();
   let mt2Recorded = false;
   let mt2PrevBestWpm: number | null = null;
   if (
+    !isPracticeRun &&
     !malformed &&
     !bailedOut &&
     check !== "failed" &&
@@ -871,6 +875,9 @@ function onResult({
     const recorded = recordCompletedTest(ce, eventLog);
     mt2Recorded = true;
     void submitSessionToLeaderboard(recorded);
+  }
+  if (isPracticeRun) {
+    dontSave = true;
   }
 
   const uid = getUserId();

@@ -1,6 +1,10 @@
 import { getTestSettings } from "./engine/test-settings";
 import { getConfig } from "../config/store";
 import { setConfig, setQuoteLengthAll, toggleFunbox } from "../config/setters";
+import {
+  buildSelfImprovementWordList,
+  practiceMode,
+} from "../mt2/practice-mode";
 import { Wordset, FunboxWordsFrequency, withWords } from "./wordset";
 import {
   Quote,
@@ -719,6 +723,13 @@ export async function generateWords(
   console.debug(
     `${customAndUsingPipeDelimiter ? "Section" : "Word"} limit ${limit}`,
   );
+
+  if (
+    practiceMode() === "self_improvement" &&
+    (getTestSettings().mode === "time" || getTestSettings().mode === "words")
+  ) {
+    wordList = buildSelfImprovementWordList(wordList);
+  }
 
   if (wordOrder === "reverse") {
     // not in place: wordList is the cached language's or the store's array

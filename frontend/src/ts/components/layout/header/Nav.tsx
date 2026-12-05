@@ -3,10 +3,11 @@ import { JSXElement, onMount, Show } from "solid-js";
 import { createEffectOn } from "../../../hooks/effects";
 import {
   initMt2CloudSync,
+  lastSyncedAt,
   syncStatus,
   syncUser,
 } from "../../../mt2/cloud-sync";
-import { syncAllPersonalBestsToLeaderboard } from "../../../mt2/leaderboard";
+import { reconcileAllLeaderboardEntries } from "../../../mt2/leaderboard";
 import { showModal } from "../../../states/modals";
 import { getRoutePage } from "../../../states/router";
 import { isFocusMode } from "../../../states/test";
@@ -21,10 +22,10 @@ export function Nav(): JSXElement {
   });
 
   createEffectOn(
-    () => syncUser()?.uid,
-    (uid) => {
-      if (uid !== undefined) {
-        void syncAllPersonalBestsToLeaderboard();
+    () => [syncUser()?.uid, lastSyncedAt()] as const,
+    ([uid, synced]) => {
+      if (uid !== undefined && synced !== null) {
+        void reconcileAllLeaderboardEntries();
       }
     },
   );

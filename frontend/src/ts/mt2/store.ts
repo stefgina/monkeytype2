@@ -601,20 +601,33 @@ export function reassignSessionKeyboard(
   sessionId: string,
   newKeyboardId: string,
 ): void {
+  reassignSessionsKeyboard([sessionId], newKeyboardId);
+}
+
+export function reassignSessionsKeyboard(
+  sessionIds: readonly string[],
+  newKeyboardId: string,
+): void {
+  if (sessionIds.length === 0) return;
   const kb = mt2Account.keyboards.find((k) => k.id === newKeyboardId);
   if (!kb) return;
-  const idx = mt2Account.sessions.findIndex((s) => s.id === sessionId);
-  if (idx < 0) return;
-
+  const idSet = new Set(sessionIds);
   const now = Date.now();
-  setMt2Account("sessions", idx, {
-    keyboardId: kb.id,
-    keyboardName: kb.name,
-    updatedAt: now,
+
+  const nextSessions = unwrap(mt2Account.sessions).map((s) => {
+    const clone = structuredClone(s);
+    if (idSet.has(clone.id)) {
+      clone.keyboardId = kb.id;
+      clone.keyboardName = kb.name;
+      clone.updatedAt = now;
+    }
+    return clone;
   });
 
+  setMt2Account("sessions", reconcile(nextSessions, { key: "id" }));
+
   const currentLast = lastRecordedSession();
-  if (currentLast?.id === sessionId) {
+  if (currentLast !== null && idSet.has(currentLast.id)) {
     setLastRecordedSession({
       ...currentLast,
       keyboardId: kb.id,

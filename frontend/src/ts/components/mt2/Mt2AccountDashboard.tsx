@@ -26,6 +26,7 @@ import {
 } from "../../mt2/analytics";
 import { syncStatus, syncUser } from "../../mt2/cloud-sync";
 import { getFormFactorInfo } from "../../mt2/keyboard-db";
+import { reconcileAllLeaderboardEntries } from "../../mt2/leaderboard";
 import { openKeyboardSetupModal } from "../../mt2/modal-state";
 import { markStatsDiscovered } from "../../mt2/stats-discovery";
 import {
@@ -34,6 +35,7 @@ import {
   getActiveKeyboard,
   mt2Account,
   reassignSessionKeyboard,
+  reassignSessionsKeyboard,
   resetMt2Data,
 } from "../../mt2/store";
 import { navigate } from "../../router/navigate";
@@ -131,6 +133,27 @@ export function Mt2AccountDashboard(): JSXElement {
   const [selectedKey, setSelectedKey] = createSignal<string | null>(null);
   const [confirmReset, setConfirmReset] = createSignal(false);
   const [historyLimit, setHistoryLimit] = createSignal(15);
+  const [selectedSessionIds, setSelectedSessionIds] = createSignal<string[]>(
+    [],
+  );
+  const [batchKeyboardId, setBatchKeyboardId] = createSignal<string>("");
+
+  const resolvedBatchKeyboardId = () => {
+    const current = batchKeyboardId();
+    if (
+      current.length > 0 &&
+      mt2Account.keyboards.some((k) => k.id === current)
+    ) {
+      return current;
+    }
+    return mt2Account.keyboards[0]?.id ?? "";
+  };
+
+  const toggleSessionSelected = (id: string): void => {
+    setSelectedSessionIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
 
   const beginAtZero = createMemo(() => getConfig.startGraphsAtZero);
   const typingSpeedUnit = createMemo(() =>
@@ -785,7 +808,9 @@ export function Mt2AccountDashboard(): JSXElement {
                     text="yes"
                     onClick={() => {
                       resetMt2Data(selectedKeyboardFilter());
+                      setSelectedSessionIds([]);
                       setConfirmReset(false);
+                      void reconcileAllLeaderboardEntries();
                       showNoticeNotification("cleared session stats");
                     }}
                   />
@@ -800,10 +825,93 @@ export function Mt2AccountDashboard(): JSXElement {
             </div>
           </div>
 
+          <Show when={selectedSessionIds().length > 0}>
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-(--roundness) bg-sub-alt px-3 py-2 text-xs">
+              <span class="text-main">
+                {selectedSessionIds().length}{" "}
+                {selectedSessionIds().length === 1 ? "run" : "runs"} selected
+              </span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sub">move to:</span>
+                <select
+                  aria-label="Batch target keyboard"
+                  value={resolvedBatchKeyboardId()}
+                  onChange={(e) => setBatchKeyboardId(e.currentTarget.value)}
+                  class="max-w-[200px] cursor-pointer rounded-(--roundness) bg-bg px-2 py-1 text-xs text-text outline-none focus:ring-1 focus:ring-main"
+                >
+                  <For each={mt2Account.keyboards}>
+                    {(kb) => (
+                      <option value={kb.id}>
+                        {kb.brand} - {kb.name}
+                      </option>
+                    )}
+                  </For>
+                </select>
+                <Button
+                  variant="button"
+                  class="px-3 py-1 text-xs"
+                  text="apply"
+                  onClick={() => {
+                    const targetId = resolvedBatchKeyboardId();
+                    const ids = selectedSessionIds();
+                    if (targetId.length === 0 || ids.length === 0) return;
+                    reassignSessionsKeyboard(ids, targetId);
+                    setSelectedSessionIds([]);
+                    void reconcileAllLeaderboardEntries();
+                    showNoticeNotification(
+                      `moved ${ids.length} ${ids.length === 1 ? "run" : "runs"} · stats & leaderboard updated`,
+                      { durationMs: 2000 },
+                    );
+                  }}
+                />
+                <Button
+                  variant="text"
+                  class="px-2 py-1 text-xs"
+                  text="clear"
+                  onClick={() => setSelectedSessionIds([])}
+                />
+              </div>
+            </div>
+          </Show>
+
           <div class="overflow-x-auto">
             <table class="w-full border-collapse text-left text-xs">
               <thead>
                 <tr class="text-sub">
+                  <th class="w-7 px-2 py-2 font-normal">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all visible runs"
+                      class="cursor-pointer accent-main"
+                      checked={(() => {
+                        const visible = filteredSessions().slice(
+                          0,
+                          historyLimit(),
+                        );
+                        return (
+                          visible.length > 0 &&
+                          visible.every((s) =>
+                            selectedSessionIds().includes(s.id),
+                          )
+                        );
+                      })()}
+                      onChange={(e) => {
+                        const visibleIds = filteredSessions()
+                          .slice(0, historyLimit())
+                          .map((s) => s.id);
+                        if (e.currentTarget.checked) {
+                          setSelectedSessionIds((prev) => [
+                            ...new Set([...prev, ...visibleIds]),
+                          ]);
+                        } else {
+                          const visSet = new Set(visibleIds);
+                          setSelectedSessionIds((prev) =>
+                            prev.filter((id) => !visSet.has(id)),
+                          );
+                        }
+                      }}
+                    />
+                  </th>
                   <th class="px-2 py-2 font-normal">wpm</th>
                   <th class="px-2 py-2 font-normal">raw</th>
                   <th class="px-2 py-2 font-normal">acc</th>
@@ -822,8 +930,19 @@ export function Mt2AccountDashboard(): JSXElement {
                       class={cn(
                         "transition-colors hover:bg-sub-alt/80",
                         idx() % 2 === 0 ? "bg-sub-alt/50" : "",
+                        selectedSessionIds().includes(session.id) &&
+                          "bg-sub-alt",
                       )}
                     >
+                      <td class="w-7 px-2 py-2">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select run ${Math.round(session.wpm)} wpm`}
+                          class="cursor-pointer accent-main"
+                          checked={selectedSessionIds().includes(session.id)}
+                          onChange={() => toggleSessionSelected(session.id)}
+                        />
+                      </td>
                       <td class="px-2 py-2 text-sm text-main">
                         {Math.round(session.wpm)}
                       </td>
@@ -844,12 +963,13 @@ export function Mt2AccountDashboard(): JSXElement {
                         <select
                           aria-label="Reassign session keyboard"
                           value={session.keyboardId}
-                          onChange={(e) =>
+                          onChange={(e) => {
                             reassignSessionKeyboard(
                               session.id,
                               e.currentTarget.value,
-                            )
-                          }
+                            );
+                            void reconcileAllLeaderboardEntries();
+                          }}
                           class="max-w-[155px] cursor-pointer truncate bg-transparent text-xs text-text outline-none hover:text-main"
                         >
                           <For each={mt2Account.keyboards}>
@@ -874,6 +994,10 @@ export function Mt2AccountDashboard(): JSXElement {
                           }}
                           onClick={() => {
                             deleteSession(session.id);
+                            setSelectedSessionIds((prev) =>
+                              prev.filter((id) => id !== session.id),
+                            );
+                            void reconcileAllLeaderboardEntries();
                           }}
                         />
                       </td>
