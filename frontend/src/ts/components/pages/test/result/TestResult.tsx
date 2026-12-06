@@ -132,7 +132,7 @@ function LoginPrompt(): JSXElement {
             <span>
               <span class="text-main">
                 {practiceMode() === "self_improvement"
-                  ? "self improvement"
+                  ? "missed_words"
                   : "training"}
               </span>{" "}
               · not recorded in stats or leaderboard

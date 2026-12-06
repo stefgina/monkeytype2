@@ -37,43 +37,17 @@ export function TestConfig(): JSXElement {
       <div
         class={cn(
           variables,
-          "mx-auto mb-8 hidden flex-col items-center gap-2 transition-opacity duration-125 md:flex",
+          "group relative mb-8 hidden w-max grid-cols-[auto_auto_auto] justify-center place-self-center [font-size:var(--font-size)] md:grid",
+          "mx-auto transition-opacity duration-125",
           isFocusMode() || isTestFinished()
             ? "pointer-events-none opacity-0"
             : "",
         )}
         data-ui-element="testConfig"
       >
-        <div class="group relative grid w-max grid-cols-[auto_auto_auto] justify-center [font-size:var(--font-size)]">
-          <PuncAndNum />
-          <Mode />
-          <Mode2 />
-        </div>
-        <div
-          class={cn(
-            cardClass,
-            "flex w-max items-center [font-size:var(--font-size)]",
-          )}
-        >
-          <TCButton
-            fa={{ icon: "fa-bullseye" }}
-            text="self improvement"
-            active={practiceMode() === "self_improvement"}
-            onClick={() => {
-              togglePracticeMode("self_improvement");
-              void restartTest();
-            }}
-          />
-          <TCButton
-            fa={{ icon: "fa-dumbbell" }}
-            text="training"
-            active={practiceMode() === "training"}
-            onClick={() => {
-              togglePracticeMode("training");
-              void restartTest();
-            }}
-          />
-        </div>
+        <PuncAndNum />
+        <Mode />
+        <Mode2 />
       </div>
       <div class="mx-auto flex flex-wrap items-center justify-center gap-2 md:hidden">
         <Button
@@ -92,7 +66,7 @@ export function TestConfig(): JSXElement {
           </span>
           <span>
             {isKeyboardSelected()
-              ? `${getActiveKeyboard().brand} - ${getActiveKeyboard().name} - ${getActiveKeyboard().defaultLayout.replace("_", "-").toUpperCase()}`
+              ? getActiveKeyboard().brand || getActiveKeyboard().name
               : "keyboard"}
           </span>
         </Button>
@@ -104,19 +78,8 @@ export function TestConfig(): JSXElement {
             togglePracticeMode("self_improvement");
             void restartTest();
           }}
-          text="self improvement"
+          text="missed_words"
           fa={{ icon: "fa-bullseye" }}
-        />
-        <Button
-          class="flex place-self-center px-4 py-2"
-          variant="button"
-          active={practiceMode() === "training"}
-          onClick={() => {
-            togglePracticeMode("training");
-            void restartTest();
-          }}
-          text="training"
-          fa={{ icon: "fa-dumbbell" }}
         />
         <Button
           class="flex place-self-center px-4 py-2"
@@ -184,7 +147,7 @@ function PuncAndNum(): JSXElement {
           </span>
           <span>
             {isKeyboardSelected()
-              ? `${getActiveKeyboard().brand} - ${getActiveKeyboard().name} - ${getActiveKeyboard().defaultLayout.replace("_", "-").toUpperCase()}`
+              ? getActiveKeyboard().brand || getActiveKeyboard().name
               : "keyboard"}
           </span>
         </Button>
@@ -196,7 +159,7 @@ function PuncAndNum(): JSXElement {
           duration: durationMs,
         }}
       >
-        <div class={cardClass}>
+        <div class={cn(cardClass, "flex items-center")}>
           <For each={buttons}>
             {(configKey) => (
               <TCButton
@@ -213,6 +176,30 @@ function PuncAndNum(): JSXElement {
               />
             )}
           </For>
+          <div
+            class={cn(
+              "grid transition-[grid-template-columns,opacity] duration-125",
+              practiceMode() === "self_improvement"
+                ? "pointer-events-auto grid-cols-[1fr] opacity-100"
+                : "pointer-events-none grid-cols-[0fr] opacity-0 group-hover:pointer-events-auto group-hover:grid-cols-[1fr] group-hover:opacity-100",
+            )}
+          >
+            <div class="overflow-hidden">
+              <TCButton
+                class="whitespace-nowrap"
+                fa={{ icon: "fa-bullseye" }}
+                text="missed_words"
+                active={practiceMode() === "self_improvement"}
+                disabled={
+                  getConfig.mode === "zen" || getConfig.mode === "quote"
+                }
+                onClick={() => {
+                  togglePracticeMode("self_improvement");
+                  void restartTest();
+                }}
+              />
+            </div>
+          </div>
         </div>
       </Anime>
     </div>
