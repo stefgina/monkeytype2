@@ -176,30 +176,17 @@ function PuncAndNum(): JSXElement {
               />
             )}
           </For>
-          <div
-            class={cn(
-              "grid transition-[grid-template-columns,opacity] duration-125",
-              practiceMode() === "self_improvement"
-                ? "pointer-events-auto grid-cols-[1fr] opacity-100"
-                : "pointer-events-none grid-cols-[0fr] opacity-0 group-hover:pointer-events-auto group-hover:grid-cols-[1fr] group-hover:opacity-100",
-            )}
-          >
-            <div class="overflow-hidden">
-              <TCButton
-                class="whitespace-nowrap"
-                fa={{ icon: "fa-bullseye" }}
-                text="missed_words"
-                active={practiceMode() === "self_improvement"}
-                disabled={
-                  getConfig.mode === "zen" || getConfig.mode === "quote"
-                }
-                onClick={() => {
-                  togglePracticeMode("self_improvement");
-                  void restartTest();
-                }}
-              />
-            </div>
-          </div>
+          <TCButton
+            class="whitespace-nowrap"
+            fa={{ icon: "fa-bullseye" }}
+            text="missed_words"
+            active={practiceMode() === "self_improvement"}
+            disabled={getConfig.mode === "zen" || getConfig.mode === "quote"}
+            onClick={() => {
+              togglePracticeMode("self_improvement");
+              void restartTest();
+            }}
+          />
         </div>
       </Anime>
     </div>
