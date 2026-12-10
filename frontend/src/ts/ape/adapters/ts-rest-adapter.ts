@@ -22,6 +22,25 @@ function buildApi(timeout: number): (args: ApiFetcherArgs) => Promise<{
   headers: Headers;
 }> {
   return async (request: ApiFetcherArgs) => {
+    // Standalone monkeytype2 mode: never call upstream api.monkeytype.com
+    if (
+      envConfig.backendUrl.trim().length === 0 ||
+      request.path.includes("api.monkeytype.com")
+    ) {
+      if (request.path.endsWith("/psas")) {
+        return {
+          status: 200,
+          body: { message: "ok", data: [] },
+          headers: new Headers(),
+        };
+      }
+      return {
+        status: 503,
+        body: { message: "Standalone mode" },
+        headers: new Headers(),
+      };
+    }
+
     try {
       const token = await getIdToken();
       if (token !== null) {
